@@ -3,6 +3,7 @@ import * as travelPlans from '../backend/travel-plans.mjs';
 import {docusealAccess} from '../backend/docuseal.mjs';
 import {handleAir} from '../backend/air-service.mjs';
 import {supabaseAirStore} from '../backend/air-store.mjs';
+import * as atenda from '../backend/atenda.mjs';
 import * as ecosystem from '../backend/ecosystem.mjs';
 import * as travelSearch from '../backend/travel-search.mjs';
 // Runs the actual API module with isolated Supabase substitutes. No real account or DB writes.
@@ -40,7 +41,7 @@ async function fixture({role='owner',workspaceId='agency-a',version=1,platformAd
     '../travel-search.mjs':travelSearch,
     '../travel-plans.mjs':travelPlans,
     '../docuseal.mjs':{docusealAccess:wid=>docusealAccess(wid,env)},
-    '../air-service.mjs':{handleAir},'../air-store.mjs':{supabaseAirStore},
+    '../air-service.mjs':{handleAir},'../air-store.mjs':{supabaseAirStore},'../atenda.mjs':atenda,
     "../ecosystem.mjs":ecosystem,
     '../exchange.mjs':{exchangeRates:async()=>({rates:{BRL:1,USD:5,EUR:6},dates:{USD:'2026-10-01',EUR:'2026-10-01'},stale:false})},
     '../template-extraction.mjs':templateExtraction,
@@ -228,3 +229,9 @@ test('air routes expose availability without secrets and require a trip owned by
   const guest=await fixture({workspaceId:null});assert.equal((await guest.request('air/status')).status,403);
 });
 test('DocuSeal access uses authenticated agency and stays disabled without installation',async()=>{const f=await fixture();const r=await f.request('signatures/access');assert.equal(r.status,200);assert.deepEqual(await r.json(),{provider:'docuseal',edition:'open-source',configured:false,automatic:false});});
+test('Atenda key is manager-only and inbound calls need a valid key',async()=>{
+  const member=await fixture({role:'member'});for(const method of ['GET','POST','DELETE'])assert.equal((await member.request('atenda/key',method,method==='GET'?undefined:{})).status,403);
+  const f=await fixture();
+  assert.equal((await f.request('atenda/v1/ping','GET',undefined,{Authorization:''})).status,401);
+  assert.equal((await f.request('atenda/v1/attendances','POST',{externalId:'a',client:{name:'A'}},{Authorization:'Bearer tp_atenda_'+'0'.repeat(32)+'_'+'a'.repeat(43)})).status,401);
+});

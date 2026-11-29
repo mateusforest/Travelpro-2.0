@@ -70,3 +70,11 @@
   .conn-admin-actions { flex-direction: column; }
 }
 .wa-connect-panel{display:grid;gap:16px}.wa-connect-panel p{margin:0;line-height:1.6}.wa-connection-status{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.wa-connection-status strong{color:#17624b}.wa-connect-consent{display:flex;align-items:flex-start;gap:12px;line-height:1.6}.wa-connect-consent input{margin-top:5px;flex:none}.wa-pairing-qr{justify-self:center;max-width:100%;height:auto;border-radius:16px;border:1px solid #d9e3dd;background:#fff}.wa-connection-error{color:#a52921;background:#fff0ed;padding:12px;border-radius:10px}.wa-connect-panel .dialog-actions{flex-wrap:wrap}.wa-connect-panel button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Integração Atenda */
+.conn-atenda code{font-size:12px;background:#f2f4f1;border-radius:6px;padding:2px 6px;word-break:break-all}
+.atenda-key-reveal{margin:12px 0;padding:14px;border:1px solid #e7c9b2;border-radius:12px;background:#fff8f2}
+.atenda-key-reveal label{display:block;font-size:13px;margin-bottom:8px}
+.atenda-key-row{display:flex;gap:8px;flex-wrap:wrap}
+.atenda-key-row input{flex:1 1 260px;min-width:0;font:12px ui-monospace,Consolas,monospace;padding:10px;border:1px solid #d9dfd9;border-radius:8px;background:#fff}
+.atenda-how{margin-top:12px;font-size:13px}.atenda-how summary{cursor:pointer;font-weight:600}.atenda-how p{margin:8px 0}

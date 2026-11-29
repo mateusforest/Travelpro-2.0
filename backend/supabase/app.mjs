@@ -3,6 +3,7 @@ import {handleTravelPlans} from '../travel-plans.mjs';
 import {docusealAccess} from '../docuseal.mjs';
 import {handleAir} from '../air-service.mjs';
 import {supabaseAirStore} from '../air-store.mjs';
+import {ATENDA_SERVICE,newAtendaKey,readAtendaKey,atendaKeyMatches,atendaStatus,applyAtendaAttendance,atendaResult} from '../atenda.mjs';
 import {ecosystemTargets,ecosystemPayload,issueEcosystemCode,redeemEcosystemCode} from '../ecosystem.mjs';
 import {visualItinerary} from '../visual-itinerary.mjs';
 import {exchangeRates} from '../exchange.mjs';
@@ -144,6 +145,7 @@ export async function handle(request){
     const repo={get:async(wid,service)=>{const r=await db.from('travelpro_integrations').select('secret').eq('workspace_id',wid).eq('service',service).maybeSingle();dbError(r.error);return r.data?{token:r.data.secret,value:decrypt(r.data.secret)}:null;},consume:async(wid,service,token)=>{const r=await db.from('travelpro_integrations').delete().eq('workspace_id',wid).eq('service',service).eq('secret',token).select('service');dbError(r.error);return r.data.length===1;}};
     return json(await redeemEcosystemCode(repo,body));
   }
+  if(path.startsWith('atenda/v1/'))return await atendaInbound(request,path,method);
   let data={};
   if(!['GET','HEAD'].includes(method)){
     if(request.headers.get('origin')!==requestOrigin(request))fail(403,'Origem não autorizada. Reabra o TravelPro neste endereço.');
@@ -172,6 +174,13 @@ export async function handle(request){
         agency:a.wid,actor:a.user.id,manager:canManageWorkspace(a.access),env:process.env,repo:supabaseAirStore(a.db),getWorkspace:()=>workspace(a)}));
   }
   if(path==='signatures/access'&&method==='GET')return json(docusealAccess(a.wid));
+  if(path==='atenda/key'){
+    requireManager(a);
+    if(method==='GET'){const r=await a.db.from('travelpro_integrations').select('config').eq('workspace_id',a.wid).eq('service',ATENDA_SERVICE).maybeSingle();dbError(r.error);return json(atendaStatus(r.data?.config));}
+    if(method==='POST'){await rate(a,'atenda_key',5);const {key,record}=newAtendaKey(a.wid);const r=await a.db.from('travelpro_integrations').upsert({workspace_id:a.wid,service:ATENDA_SERVICE,config:record,secret:''},{onConflict:'workspace_id,service'});dbError(r.error);await audit(a,'atenda.key.created');return json({...atendaStatus(record),key},201);}
+    if(method==='DELETE'){const r=await a.db.from('travelpro_integrations').delete().eq('workspace_id',a.wid).eq('service',ATENDA_SERVICE);dbError(r.error);await audit(a,'atenda.key.revoked');return json(atendaStatus(null));}
+    fail(405,'Método não permitido.');
+  }
   if(path==='travel-plans'||path.startsWith('travel-plans/')){if(method!=='GET')await rate(a,'travel-plans',30);return json(await handleTravelPlans({path:path.slice('travel-plans'.length),method,input:data,load:()=>workspace(a),save:(state,version)=>save(a,state,version)}),method==='POST'?201:200);}
   if(path==='travel-search/providers'&&method==='GET')return json({providers:travelSearch.providers(),limits:travelSearchLimits});
   if(path==='travel-search'&&method==='POST'){await rate(a,'travel-search',10,'workspace:'+a.wid);return json(await travelSearch.search(data,{tenantId:a.wid}));}
@@ -321,4 +330,28 @@ async function akgWebhook(request,wid){
    }return json({accepted:received.accepted?1:0});
   }catch(error){if(error.status!==409||attempt===2)throw error;}
  }
+}
+
+async function atendaInbound(request,path,method){
+ const db=admin(),parsed=readAtendaKey(request.headers.get('authorization'));
+ const denied=()=>fail(401,'Chave do Atenda inválida ou revogada. Gere uma nova chave em Conexões no TravelPro.');
+ if(!parsed)denied();
+ const row=await db.from('travelpro_integrations').select('config').eq('workspace_id',parsed.workspaceId).eq('service',ATENDA_SERVICE).maybeSingle();dbError(row.error);
+ if(!atendaKeyMatches(row.data?.config,parsed.key))denied();
+ const limited=await db.rpc('travelpro_rate_limit',{p_key:'atenda:'+parsed.workspaceId,p_limit:60});dbError(limited.error);if(!limited.data)fail(429,'Muitas solicitações. Aguarde um minuto.');
+ const a={db,wid:parsed.workspaceId,user:{id:null,email:''},access:{membershipRole:'owner',workspace:{id:parsed.workspaceId,type:'operations'}}};
+ const touch=()=>db.from('travelpro_integrations').update({config:{...row.data.config,lastUsedAt:new Date().toISOString()}}).eq('workspace_id',a.wid).eq('service',ATENDA_SERVICE);
+ if(path==='atenda/v1/ping'&&method==='GET'){const st=await db.from('travelpro_state').select('data').eq('workspace_id',a.wid).maybeSingle();dbError(st.error);await touch();return json({ok:true,agency:st.data?.data?.agency||''});}
+ if(path==='atenda/v1/attendances'&&method==='POST'){
+  if(!request.headers.get('content-type')?.startsWith('application/json'))fail(415,'Use application/json.');
+  const raw=await request.text();if(Buffer.byteLength(raw)>64000)fail(413,'Solicitação muito grande.');let input;try{input=JSON.parse(raw);}catch{fail(400,'JSON inválido.');}
+  for(let attempt=0;attempt<3;attempt++)try{
+   const existing=await db.from('travelpro_state').select('data,version').eq('workspace_id',a.wid).maybeSingle();dbError(existing.error);if(!existing.data)fail(409,'Abra o portal da agência uma vez antes de usar a integração.');
+   const state=existing.data.data,result=applyAtendaAttendance(state,input);
+   if(result.created){await save(a,state,existing.data.version);await audit(a,'atenda.attendance.created');}
+   await touch();
+   return json(atendaResult(result,requestOrigin(request)),result.created?201:200);
+  }catch(error){if(error.status!==409||attempt===2)throw error;}
+ }
+ fail(404,'Rota do Atenda não encontrada.');
 }
