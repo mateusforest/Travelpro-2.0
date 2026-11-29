@@ -189,3 +189,14 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #9b
 .access-service-status p{font-size:13px;line-height:1.65;margin:0 0 9px}
 .access-service-status button{background:none;border:0;padding:3px 0;text-decoration:underline;color:inherit;font:inherit;font-size:12px;cursor:pointer}
 .access-service-status button:disabled{opacity:.5;cursor:wait}
+
+/* Parceria Atenda */
+.partner { width:min(90%,1350px); margin-inline:auto; border-top:1px solid var(--line); padding:clamp(30px,4vw,60px) 0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(20px,4vw,56px); align-items:center; }
+.partner-tag { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:10px; }
+.partner h2 { font-size:clamp(27px,3vw,42px); letter-spacing:-.04em; margin-bottom:14px; }
+.partner-copy > p:not(.partner-tag) { color:var(--muted); font-size:17px; line-height:1.55; max-width:46ch; margin-bottom:22px; }
+.partner-points { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.partner-points li { display:flex; flex-direction:column; gap:4px; border:1px solid var(--line); border-radius:12px; padding:18px 20px; background:white; }
+.partner-points strong { font-size:17px; letter-spacing:-.02em; }
+.partner-points span { color:var(--muted); font-size:15px; }
+@media (max-width:760px) { .partner { grid-template-columns:1fr; } }

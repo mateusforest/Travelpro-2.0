@@ -3,6 +3,7 @@ import {handleTravelPlans} from './travel-plans.mjs';
 import {docusealAccess} from './docuseal.mjs';
 import {handleAir} from './air-service.mjs';
 import {sqliteAirStore} from './air-store.mjs';
+import {ATENDA_SERVICE,newAtendaKey,readAtendaKey,atendaKeyMatches,atendaStatus,applyAtendaAttendance,atendaResult} from './atenda.mjs';
 import {visualItinerary} from './visual-itinerary.mjs';
 import {exchangeRates} from './exchange.mjs';
 import {extractTemplate} from './template-extraction.mjs';
@@ -76,6 +77,20 @@ export function createApp({directory,dist,env={},origin,airPreview}={}){
    if(p==='/api/health'){output(res,200,{ok:true,storage:'sqlite',version:2});return;}
    if(p.startsWith('/api/webhooks/wa-akg/')){if(method!=='POST')fail(405,'Método inválido.');const agency=p.split('/')[4],c=cfg(agency,'whatsapp'),raw=await body(req),event=verifiedEvent(c,raw,req.headers['x-webhook-signature']);const row=stateRow(db,agency),result=receiveEvent(row.state,event,c);if(result.accepted){saveState(db,agency,row.state,row.version);if(result.autoDraft)db.prepare('INSERT INTO jobs(id,agency_id,thread_id,message_id,status,available_at,created_at) VALUES(?,?,?,?,?,?,?)').run(id(),agency,result.threadId,result.messageId,'queued',now(),now());}output(res,200,{accepted:result.accepted?1:0});return;}
    if(p==='/api/webhooks/whatsapp'){await webhook(req,res,url);return;}
+   if(p.startsWith('/api/atenda/v1/')){
+    const parsed=readAtendaKey(req.headers.authorization),denied=()=>fail(401,'Chave do Atenda inválida ou revogada. Gere uma nova chave em Conexões no TravelPro.');if(!parsed)denied();
+    const row=db.prepare('SELECT public_config FROM integration_config WHERE agency_id=? AND service=?').get(parsed.workspaceId,ATENDA_SERVICE),record=row?JSON.parse(row.public_config):null;
+    if(!atendaKeyMatches(record,parsed.key))denied();rate('atenda:'+parsed.workspaceId,60);
+    const touch=()=>db.prepare('UPDATE integration_config SET public_config=? WHERE agency_id=? AND service=?').run(JSON.stringify({...record,lastUsedAt:new Date().toISOString()}),parsed.workspaceId,ATENDA_SERVICE);
+    if(p==='/api/atenda/v1/ping'&&method==='GET'){touch();output(res,200,{ok:true,agency:stateRow(db,parsed.workspaceId).state.agency||''});return;}
+    if(p==='/api/atenda/v1/attendances'&&method==='POST'){
+     if(!req.headers['content-type']?.startsWith('application/json'))fail(415,'Use application/json.');const raw=await body(req);if(raw.length>64000)fail(413,'Solicitação muito grande.');
+     const row=stateRow(db,parsed.workspaceId),result=applyAtendaAttendance(row.state,parse(raw));
+     if(result.created){saveState(db,parsed.workspaceId,row.state,row.version,'atenda');audit(parsed.workspaceId,'atenda','atenda.attendance.created');}
+     touch();output(res,result.created?201:200,atendaResult(result,origin));return;
+    }
+    fail(404,'Rota do Atenda não encontrada.');
+   }
    if(!p.startsWith('/api/')){const pathname=decodeURIComponent(p),file=path.resolve(dist,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(path.resolve(dist)+path.sep)||!mimetypes[path.extname(file)])fail(404,'Não encontrado.');if(!(await stat(file)).isFile())fail(404,'Não encontrado.');res.writeHead(200,{'Content-Type':mimetypes[path.extname(file)],'Cache-Control':'no-cache'});res.end(await readFile(file));return;}
    rate(req.socket.remoteAddress+':api',300);
    if(!['GET','HEAD'].includes(method)){trustedOrigin(req);if(!req.headers['content-type']?.startsWith('application/json'))fail(415,'Use application/json.');}
@@ -100,6 +115,13 @@ export function createApp({directory,dist,env={},origin,airPreview}={}){
     output(res,200,result);return;
    }
    if(p==='/api/signatures/access'&&method==='GET'){output(res,200,docusealAccess(s.agency_id,env));return;}
+   if(p==='/api/atenda/key'){
+    const current=()=>{const r=db.prepare('SELECT public_config FROM integration_config WHERE agency_id=? AND service=?').get(s.agency_id,ATENDA_SERVICE);return r?JSON.parse(r.public_config):null;};
+    if(method==='GET'){output(res,200,atendaStatus(current()));return;}
+    if(method==='POST'){rate(s.user_id+':atenda-key',5);const {key,record}=newAtendaKey(s.agency_id);db.prepare('INSERT INTO integration_config VALUES(?,?,?,?) ON CONFLICT(agency_id,service) DO UPDATE SET public_config=excluded.public_config,secret=excluded.secret').run(s.agency_id,ATENDA_SERVICE,JSON.stringify(record),null);audit(s.agency_id,s.user_id,'atenda.key.created');output(res,201,{...atendaStatus(record),key});return;}
+    if(method==='DELETE'){db.prepare('DELETE FROM integration_config WHERE agency_id=? AND service=?').run(s.agency_id,ATENDA_SERVICE);audit(s.agency_id,s.user_id,'atenda.key.revoked');output(res,200,atendaStatus(null));return;}
+    fail(405,'Método não permitido.');
+   }
    if(p==='/api/travel-plans'||p.startsWith('/api/travel-plans/')){if(method!=='GET')rate(s.agency_id+':travel-plans',30);output(res,method==='POST'?201:200,await handleTravelPlans({path:p.slice('/api/travel-plans'.length),method,input:data,load:async()=>stateRow(db,s.agency_id),save:async(state,version)=>saveState(db,s.agency_id,state,version,s.user_id)}));return;}
    if(p==='/api/travel-search/providers'&&method==='GET'){output(res,200,{providers:travelSearch.providers(),limits:travelSearchLimits});return;}
    if(p==='/api/travel-search'&&method==='POST'){rate(s.agency_id+':travel-search',10);output(res,200,await travelSearch.search(data,{tenantId:s.agency_id}));return;}
