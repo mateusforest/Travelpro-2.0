@@ -17,13 +17,14 @@ async function waitFor(predicate,label){
   throw new Error('Portal did not reach expected state: '+label);
 }
 
-async function fixture(t,{pathname='/portal.html',workspace,chatGate,intake=false,intakeGate,dropFirstIntakeResponse=false,extractError=false,bootError=false}={}){
+async function fixture(t,{pathname='/portal.html',workspace,chatGate,intake=false,intakeGate,dropFirstIntakeResponse=false,extractError=false,bootError=false,menuMedia}={}){
   let saved=clone(workspace||JSON.parse(read('backend/initial-state.json'))),version=1;
   saved.agency='Agência de teste isolada';
   const writes=[],chats=[],uploads=[],intakes=[];
   const dom=new JSDOM(read('dist/portal.html'),{url:'http://localhost'+pathname,runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const w=dom.window,d=w.document;
+  if(menuMedia)w.matchMedia=()=>menuMedia;
   w.scrollTo=()=>{};
   w.structuredClone=structuredClone;
   w.URL.createObjectURL=blob=>{assert.equal(blob.type,'application/pdf');return 'blob:http://localhost/test-proposal';};
@@ -241,11 +242,12 @@ test('client referral and relationship survive editing; manual confirmation reco
  const invalid=clone(f.saved);invalid.clients[1].referredBy='referred';assert.throws(()=>validateState(invalid),/indicou/);
 });
 
-test('home steps and quote CTA open real operational routes; trips filter existing records',async t=>{
+test('daily work shortcuts and quote CTA open operational routes; trips filter existing records',async t=>{
   const f=await fixture(t);
-  assert.equal(f.d.querySelector('.launch-start'),null);assert.equal(f.d.querySelectorAll('.operation-action').length,4);assert.equal(f.d.querySelectorAll('.operation-metrics strong').length,4);assert.ok(f.d.querySelector('.operation-actions [data-action="new-attendance"]'));assert.equal(f.d.querySelectorAll('.workflow-steps button').length,0);
+  assert.deepEqual(Array.from(f.d.querySelectorAll('.desk-sales-actions button'),b=>b.dataset.action),['workflow-linked-quote','workflow-proposals','workflow-reservations']);
+  click(f,'workflow-linked-quote');assert.ok(f.d.querySelector('#dialog-body [data-form="attendance"]'));
   assert.ok(f.d.querySelector('#portal-dock a[href="cotacao.html"]'));
-  assert.ok(f.d.querySelector('#portal-dock a[href="orcamentos.html"]'));assert.equal(f.d.querySelector('#portal-dock a[href="viagens.html"]'),null);
+  assert.ok(f.d.querySelector('#portal-dock a[href="viagens.html"]'));
   await f.portal.workspaceAction('workflow-quote');assert.equal(f.d.querySelector('#dialog-title').textContent,'Gerar cotação');
   assert.ok(f.d.querySelector('#dialog-body [data-form="sales-quick"]'));
   assert.equal(f.d.querySelector('#dialog-body [name="client"]'),null);
@@ -257,6 +259,54 @@ test('home steps and quote CTA open real operational routes; trips filter existi
   f.w.history.pushState({},'','/viagens.html?id=emitidas');f.portal.render();assert.match(f.d.querySelector('.page-title').textContent,/Viagens/);
   assert.match(f.d.querySelector('.trip-stage-tabs [aria-current="page"]').textContent,/Emitidas/);
   assert.equal(f.saved.trips.length,0,'navigation never creates fake trips');
+});
+
+test('quoting from Hoje keeps the client, request and offer in one attendance after a failed save and retry',async t=>{
+  const f=await fixture(t);
+  click(f,'workflow-linked-quote');
+  const form=f.d.querySelector('[data-form="attendance"]');
+  assert.equal(form.elements.next.value,'quote');
+  form.elements.namedItem('name').value='Cliente da cotação';
+  form.elements.destination.value='Lisboa';
+  form.elements.request.value='Dois quartos próximos ao centro';
+  const request=f.api.request.bind(f.api);
+  let fail=true;
+  f.api.request=async(path,options)=>{
+    if(fail&&options?.method==='PUT')throw Error('Falha ao salvar atendimento');
+    return request(path,options);
+  };
+  form.requestSubmit();
+  await waitFor(()=>form.querySelector('[data-save-error]'),'save error on the original form');
+  assert.equal(f.portal.state.trips.length,0);
+  assert.equal(f.portal.state.clients.length,0);
+  fail=false;
+  form.requestSubmit();
+  await waitFor(()=>f.d.querySelector('[data-form="sales-request"]'),'linked quotation form');
+  const quote=f.d.querySelector('[data-form="sales-request"]');
+  const id=f.saved.trips[0].id;
+  assert.equal(f.saved.clients.length,1);
+  assert.equal(f.saved.trips.length,1);
+  assert.equal(f.portal.readRoute()[1],id);
+  assert.equal(quote.elements.trip.value,id);
+  assert.equal(quote.elements.destination.value,'Lisboa');
+  assert.equal(quote.elements.notes.value,'Dois quartos próximos ao centro');
+  assert.equal(quote.querySelector('[value="live"]'),null);
+  for(const [field,value] of Object.entries({origin:'Recife',start:'2028-06-02',end:'2028-06-10',travelers:'4'}))quote.elements[field].value=value;
+  quote.requestSubmit(quote.querySelector('[value="receive"]'));
+  await waitFor(()=>f.d.querySelector('[data-form="sales-receive"]'),'manual offer with the saved request');
+  const receive=f.d.querySelector('[data-form="sales-receive"]');
+  assert.equal(receive.elements.trip.value,id);
+  assert.equal(receive.elements.start.value,'2028-06-02');
+  assert.equal(receive.elements.travelers.value,'4');
+  assert.equal(f.saved.trips[0].sales.request.origin,'Recife');
+  assert.equal(f.saved.quickQuotes?.length||0,0);
+  const reopened=await fixture(t,{pathname:'/cotacao.html',workspace:f.saved});
+  const row=reopened.d.querySelector('.quote-record[data-action="sales-quote"]');
+  assert.equal(row.dataset.id,id);
+  assert.match(row.textContent,/Pedido guardado/);
+  row.click();
+  await waitFor(()=>reopened.d.querySelector('[data-form="sales-request"]'),'reopen stored request');
+  assert.equal(reopened.d.querySelector('[data-form="sales-request"]').elements.origin.value,'Recife');
 });
 
 test('dedicated agency template upload extracts, reviews and reuses actual content',async t=>{
@@ -374,7 +424,6 @@ test('new attendance saves client and pending trip together without fictional da
   assert.match(trip.notes,/período e quantidade ainda serão combinados/);
   assert.equal(f.api.version,f.version);
   assert.match(f.d.querySelector('#portal-main').textContent,/A confirmar/i,'the pending traveler count is shown honestly');
-  f.w.history.pushState({},'','/portal.html');f.portal.render();assert.equal(f.d.querySelector('.launch-start'),null);assert.equal(f.d.querySelectorAll('.workflow-steps button').length,0);assert.equal(f.d.querySelector('.operation-metrics strong').textContent,'1');
 });
 
 test('attendance reuses an existing client without duplicating or overwriting its profile',async t=>{
@@ -584,7 +633,7 @@ test('completing an agenda commitment saves its history and removes it from Hoje
   const event={id:'event-to-complete',title:'Retornar sobre os hotéis escolhidos',date:'2020-01-02',time:'09:30',type:'Retorno',trip:''};
   workspace.events=[event];
   const f=await fixture(t,{workspace}),main=f.d.querySelector('#portal-main');
-  assert.equal(main.querySelector('[data-action="notifications"] strong').textContent,'1');main.querySelector('[data-action="notifications"]').click();assert.ok(f.d.querySelector('#dialog-body').textContent.includes(event.title),'the summary opens the pending commitment for review');
+  assert.ok(main.textContent.includes(event.title),'a pending past commitment is visible for review');
   assert.ok(f.w.TravelOperations.model({state:f.portal.state}).priorities.some(item=>item.id==='event:'+event.id));
   await f.portal.workspaceAction('event-detail',event.id);
   const dialog=f.d.querySelector('#portal-dialog');assert.equal(dialog.open,true);
@@ -595,6 +644,25 @@ test('completing an agenda commitment saves its history and removes it from Hoje
   assert.equal(f.saved.events[0].title,event.title);
   assert.equal(f.w.TravelOperations.model({state:f.portal.state}).priorities.some(item=>item.id==='event:'+event.id),false);
   assert.equal(main.textContent.includes(event.title),false,'the completed commitment leaves the priority list');
+});
+
+test('compact navigation keeps secondary tools reachable and restores the active desktop section on resize',async t=>{
+  const media=new EventTarget();
+  media.matches=true;
+  const f=await fixture(t,{pathname:'/agencia.html',menuMedia:media});
+  const dock=f.d.querySelector('#portal-dock');
+  assert.deepEqual([...dock.querySelectorAll('a')].map(link=>link.textContent),['Hoje','Atendimentos','Cotações','Viagens','Mais']);
+  for(const href of ['clientes.html','orcamentos.html','financeiro.html','whatsapp.html']){
+    assert.ok(f.d.querySelector('#portal-main a[href="'+href+'"]'),href);
+  }
+  f.d.querySelector('#portal-main a[href="clientes.html"]').click();
+  assert.equal(f.portal.readRoute()[0],'clientes');
+  assert.equal(dock.querySelector('[aria-current="page"]').textContent,'Mais');
+  media.matches=false;
+  media.dispatchEvent(new Event('change'));
+  assert.equal(dock.querySelector('[aria-current="page"]').getAttribute('href'),'clientes.html');
+  assert.ok(dock.querySelector('[aria-label="Comercial"] a[href="orcamentos.html"]'));
+  assert.equal(f.writes.length,0);
 });
 
 test('existing portal and entity URLs still resolve after the operations navigation change',async t=>{
@@ -852,11 +920,4 @@ test('navigation cannot render demonstration records while authentication is una
  await f.portal.workspaceAction('report-clients');assert.equal(f.d.querySelector('#portal-dialog').open,false);
 });
 
-test('launch navigation prioritizes proposals and preserves secondary routes without data changes',async t=>{
- const f=await fixture(t),before=clone(f.saved);f.w.history.pushState({},'','/agencia.html');f.portal.render();
- for(const page of ['viagens','agenda','documentos','roteiros','studio','configuracoes','integracoes','seguranca'])assert.ok(f.d.querySelector('#portal-main a[href="'+page+'.html"]'),page);
- for(const page of ['travelmatch','vuei','plano','faturamento','whatsapp'])assert.equal(f.d.querySelector('#portal-main a[href="'+page+'.html"]'),null,page);
- f.portal.state.whatsapp.threads.push({id:'existing',name:'Existing',phone:'5511999999999',mode:'human',profile:{},messages:[],events:[]});f.portal.render();assert.ok(f.d.querySelector('#portal-main a[href="whatsapp.html"]'));
- assert.deepEqual(f.saved,before);assert.equal(f.writes.length,0);
-});
 test('sign out remains available when workspace boot fails',async t=>{const f=await fixture(t,{bootError:true});let signedOut=false;f.api.logout=async()=>{signedOut=true;};await f.portal.workspaceAction('backend-logout');assert.equal(signedOut,true);});
