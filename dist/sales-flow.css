@@ -42,3 +42,68 @@
 @media(max-width:650px){.proposal-editorial .proposal-cover{padding:28px 24px 32px}.proposal-editorial .proposal-agency-logo{height:74px;max-width:210px}.proposal-editorial .proposal-total{grid-template-columns:1fr;gap:12px;padding:20px}.proposal-editorial .proposal-total>small{grid-column:auto}.proposal-editorial .proposal-total>span{border-left:0;border-top:1px solid #233b3620;padding:12px 0 0}.proposal-editorial footer{padding:24px 20px;gap:14px}.proposal-editorial footer>div{padding:12px}.proposal-editorial footer img{height:48px}}
 
 .sales-pricing{border:1px solid #e6e7e4;border-radius:16px;padding:18px;margin:20px 0;background:#fafaf8}.sales-pricing legend{font-weight:650;padding:0 8px}.sales-pricing output{display:block;font-weight:600;line-height:1.6;color:#193d30}.sales-private-summary{padding:16px;border:1px dashed #c7cbc5;border-radius:12px;background:#f8f9f5;margin:16px 0}.sales-private-summary p{line-height:1.6}.sales-private-summary small{color:#646a62}@media print{.sales-private-summary{display:none}}
+
+/* Passagens aéreas (Duffel), trazido do pacote de 29/11/2026 */
+#portal-dialog:has(.air-desk){width:min(750px,calc(100vw - 24px));box-sizing:border-box}
+.air-desk{--air-ink:#203c30;--air-muted:#516258;--air-line:#d4ded6;--air-soft:#f2f5f1;--air-accent:#b44620;color:var(--air-ink);display:grid;gap:16px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.air-desk h3,.air-desk h4,.air-desk p{margin:0}
+.air-desk h3{font-size:clamp(1.25rem,3vw,1.65rem);line-height:1.15}
+.air-desk h4{font-size:1rem}
+.air-desk p,.air-desk small{color:var(--air-muted)}
+.air-context,.air-actions,.air-route,.air-offer footer,.air-total{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.air-context:empty{display:none}
+.air-context{font-size:.875rem}
+.air-mode{padding:4px 10px;border:1px solid var(--air-line);border-radius:30px;font-size:.75rem}
+.air-steps{list-style:none;padding:0;margin:0 0 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.air-steps li{padding:8px 0;border-top:2px solid var(--air-line);font-weight:550;color:var(--air-muted);font-size:.82rem}
+.air-steps li[aria-current]{border-color:var(--air-accent);color:var(--air-ink);font-weight:750}
+.air-desk form,.air-offers{display:grid;gap:16px;min-width:0}
+.air-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.air-desk input:not([type=checkbox]),.air-desk select{width:100%;box-sizing:border-box;font-size:16px}
+.air-desk input[name="origin"],.air-desk input[name="destination"]{text-transform:uppercase}
+.air-desk button,.air-desk select,.air-desk input:not([type=checkbox]){min-height:44px;max-width:100%}
+.air-desk button{white-space:normal}
+.air-desk button:disabled{opacity:.6;cursor:wait}
+.air-desk :focus-visible{outline:2px solid var(--air-accent);outline-offset:2px}
+.air-desk [aria-invalid=true]{border-color:#963e27}
+.air-desk .air-actions{justify-content:flex-end}
+.air-offer,.air-person,.air-receipt{margin:0;padding:18px;border:1px solid var(--air-line);border-radius:14px;background:#fff;min-width:0}
+.air-person legend{padding:0 6px;font-weight:650}
+.air-slice{display:grid;grid-template-columns:minmax(106px,1fr) 2fr;gap:16px;align-items:start}
+.air-slice+.air-slice{margin-top:12px}
+.air-route{display:grid;gap:2px}
+.air-route strong{font-size:1.15rem}
+.air-slice ul,.air-tickets,.air-names{padding:0;margin:0;list-style:none;display:grid;gap:10px}
+.air-slice li,.air-names li,.air-offer footer>div{display:grid;gap:2px}
+.air-slice li{font-size:.875rem}
+.air-slice li span,.air-names li span,.air-receipt dt{font-size:.84rem;color:var(--air-muted)}
+.air-offer footer,.air-receipt div+div{padding-top:12px;margin-top:12px;border-top:1px solid var(--air-line)}
+.air-total{padding:14px 16px;border-radius:12px;background:var(--air-soft)}
+.air-total strong,.air-offer footer strong{font-size:1.2rem;color:var(--air-ink);font-variant-numeric:tabular-nums}
+.air-consent{display:flex;gap:12px;align-items:center;padding:10px 2px;min-height:44px}
+.air-consent input[type=checkbox]{width:19px;height:19px;flex:none;margin:0;accent-color:var(--air-ink)}
+.air-receipt div{display:grid;grid-template-columns:minmax(115px,1fr) 2fr;gap:8px}
+.air-receipt dd{margin:0;font-weight:650}
+.air-feedback:not(:empty){background:var(--air-soft);padding:12px;border-radius:8px}
+.air-feedback:empty{display:none}
+.air-rules{margin-top:12px;border-top:1px solid var(--air-line);font-size:.875rem}
+.air-rules summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+.air-rules>div{display:grid;gap:12px;padding:4px 0 12px}
+.air-rules dl{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:4px 12px;margin:0}
+.air-rules dd{margin:0}
+.air-rules ul{padding-left:18px;margin:4px 0}
+.air-rules a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline}
+.air-field-error:empty{display:none}
+.air-desk .air-field-error{color:#8b331d}
+.air-order-banner:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:16px}
+.air-order-banner h2,.air-order-banner p{margin:4px 0 0}
+.air-order-banner small{color:#516258}
+.attendance-detail .attendance-guidance[hidden],.attendance-detail .air-order-banner[hidden]{display:none}
+.air-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:520px){
+  .air-grid,.air-slice{grid-template-columns:1fr}
+  .air-slice{gap:6px}
+  .air-actions>*{width:100%}
+  .air-offer,.air-person,.air-receipt{padding:12px}
+  .air-receipt div{grid-template-columns:1fr;gap:2px}
+}

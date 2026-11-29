@@ -1,5 +1,8 @@
 import {isAKG,gatewayEndpoint,gatewaySession,manageSession,assertChannel,sendText,verifiedEvent,receiveEvent} from '../wa-akg.mjs';
 import {handleTravelPlans} from '../travel-plans.mjs';
+import {docusealAccess} from '../docuseal.mjs';
+import {handleAir} from '../air-service.mjs';
+import {supabaseAirStore} from '../air-store.mjs';
 import {ecosystemTargets,ecosystemPayload,issueEcosystemCode,redeemEcosystemCode} from '../ecosystem.mjs';
 import {visualItinerary} from '../visual-itinerary.mjs';
 import {exchangeRates} from '../exchange.mjs';
@@ -163,6 +166,12 @@ export async function handle(request){
   }
   const a=await actor();
   await enforceIdle(a,request);
+  if(path.startsWith('air/')){
+    await rate(a,'air',40);
+    return json(await handleAir({action:path.slice(4),method,input:method==='GET'?Object.fromEntries(url.searchParams):data,
+        agency:a.wid,actor:a.user.id,manager:canManageWorkspace(a.access),env:process.env,repo:supabaseAirStore(a.db),getWorkspace:()=>workspace(a)}));
+  }
+  if(path==='signatures/access'&&method==='GET')return json(docusealAccess(a.wid));
   if(path==='travel-plans'||path.startsWith('travel-plans/')){if(method!=='GET')await rate(a,'travel-plans',30);return json(await handleTravelPlans({path:path.slice('travel-plans'.length),method,input:data,load:()=>workspace(a),save:(state,version)=>save(a,state,version)}),method==='POST'?201:200);}
   if(path==='travel-search/providers'&&method==='GET')return json({providers:travelSearch.providers(),limits:travelSearchLimits});
   if(path==='travel-search'&&method==='POST'){await rate(a,'travel-search',10,'workspace:'+a.wid);return json(await travelSearch.search(data,{tenantId:a.wid}));}

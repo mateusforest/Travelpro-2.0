@@ -1,0 +1,8 @@
+{
+  "name": "travelpro-proposta-02-motion",
+  "private": true,
+  "scripts": {
+    "check": "npx --yes hyperframes@0.8.47 check",
+    "preview": "npx --yes hyperframes@0.8.47 preview"
+  }
+}
