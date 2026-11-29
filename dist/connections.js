@@ -41,20 +41,18 @@
           <p class="conn-detail">${configured('whatsapp') ? 'Abra a sessão para verificar a conexão, ativar o recebimento e renovar o QR Code.' : 'Conexão por QR Code com WA-AKG. O servidor precisa estar configurado antes de escanear.'}</p>
         </div>
         <div class="conn-channel-actions"><button class="conn-button" type="button" data-action="connection-whatsapp-setup" ${configured('whatsapp')?'':'disabled'}>${configured('whatsapp')?'Conectar por QR Code':'Ativação pendente'}</button><button class="conn-button" type="button" data-action="connection-whatsapp-info">Como funciona</button><a class="conn-link" href="#whatsapp">Abrir conversas ${icon(ctx, 'arrow')}</a></div>
-        <div class="conn-internal-note"><strong>Conversar com o COS pelo WhatsApp</strong><p>Será um canal interno da equipe, separado das conversas com clientes. Está planejado e não é ativado nesta tela.</p></div>
       </article>
     </section>`;
 
     const planned = `<section class="conn-section" aria-labelledby="conn-planned-title">
-      <div class="conn-section-heading"><h2 id="conn-planned-title">Próximas conexões</h2></div>
+      <div class="conn-section-heading"><h2 id="conn-planned-title">Documentos</h2></div>
       <div class="conn-planned-grid">
         <article class="conn-small-card"><div class="conn-small-heading"><h3>Assinatura eletrônica</h3>${tag('DocuSeal · código aberto')}</div><p>Prepare os signatários aqui e continue no painel DocuSeal da sua agência. Envio e acompanhamento no painel próprio.</p><button class="conn-button" data-action="connection-signature-info">Abrir assinaturas</button></article>
-        <article class="conn-small-card"><div class="conn-small-heading"><h3>Open Finance</h3>${tag('Pluggy · integração em preparação')}</div><p>Leitura de contas e extratos com autorização do responsável. Preparação para conciliar preservando o histórico do Granatum.</p><button class="conn-button" data-action="connection-openfinance-info">Ver preparação</button></article>
       </div>
     </section>`;
 
     const admin = ctx.platformAdmin === true ? `<details class="conn-admin"><summary>Administração TravelPro</summary><div class="conn-admin-content"><p>Configuração técnica da plataforma. Registrar credenciais não confirma que o serviço está funcionando.</p><div class="conn-admin-actions">${[['openai','Configurar serviço de IA'],['operator','Configurar adaptador da operadora'],['whatsapp','Configurar WA-AKG']].map(([id, label]) => `<button class="conn-admin-button" type="button" data-action="backend-integration" data-id="${id}">${escape(label)}</button>`).join('')}</div></div></details>` : '';
-    return `<section class="conn-page">${header}${included}${channels}<details class="conn-future"><summary>Conexões em preparação</summary>${planned}</details>${admin}</section>`;
+    return `<section class="conn-page">${header}${included}${channels}${planned}${admin}</section>`;
   }
 
   window.TravelConnections = Object.freeze({render});
