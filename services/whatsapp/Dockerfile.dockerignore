@@ -1,0 +1,9 @@
+**
+!services/
+!services/whatsapp/
+!services/whatsapp/*.mjs
+!services/whatsapp/package.json
+!services/whatsapp/pnpm-lock.yaml
+!services/whatsapp/Dockerfile
+!backend/
+!backend/whatsapp-protocol.mjs

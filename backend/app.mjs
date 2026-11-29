@@ -1,3 +1,6 @@
+import {docusealAccess} from './docuseal.mjs';
+import {handleAir} from './air-service.mjs';
+import {sqliteAirStore} from './air-store.mjs';
 import {visualItinerary} from './visual-itinerary.mjs';
 import {exchangeRates} from './exchange.mjs';
 import {extractTemplate} from './template-extraction.mjs';
@@ -24,7 +27,7 @@ async function passwordHash(p){const salt=randomBytes(16).toString('hex'),key=aw
 async function passwordCheck(p,stored){const [salt,key]=stored.split(':');return equal((await derive(p,salt,64)).toString('hex'),key);}
 const mimetypes={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.mp4':'video/mp4'};
 const allowedUploads={'.pdf':'application/pdf','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.txt':'text/plain','.md':'text/plain','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
-export function createApp({directory,dist,env={},origin}={}){
+export function createApp({directory,dist,env={},origin,airPreview}={}){
  const db=openStore(directory),v=vault(directory,env),files=path.join(directory,'uploads');mkdirSync(files,{recursive:true});
  const seed=JSON.parse(readFileSync(new URL('./initial-state.json',import.meta.url),'utf8'));
  const limits=new Map();let address=origin;
@@ -84,6 +87,13 @@ export function createApp({directory,dist,env={},origin}={}){
    if(p==='/api/auth/reset-confirm'&&method==='POST'){rate(req.socket.remoteAddress+':reset-confirm',10);if(!passwordOK(data.password)||typeof data.token!=='string')fail(422,'Informe uma senha válida.');const r=db.prepare('SELECT * FROM password_resets WHERE token_hash=? AND expires_at>?').get(hash(data.token),now());if(!r)fail(400,'Link inválido ou expirado.');const pw=await passwordHash(data.password);transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(pw,r.user_id);db.prepare('DELETE FROM password_resets WHERE user_id=?').run(r.user_id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(r.user_id);});output(res,200,{ok:true});return;}
    const s=session(req);if(!s)fail(401,'Entre na sua conta para continuar.');const user={id:s.user_id,agency_id:s.agency_id,name:s.name,email:s.email};
    if(!['GET','HEAD'].includes(method)&&!equal(req.headers['x-csrf-token'],s.csrf))fail(403,'Sua sessão precisa ser atualizada. Recarregue a página.');
+   if(p.startsWith('/api/air/')){
+    rate(s.user_id+':air',40);
+    const result=await handleAir({action:p.slice('/api/air/'.length),method,input:method==='GET'?Object.fromEntries(url.searchParams):data,
+      agency:s.agency_id,actor:s.user_id,manager:true,env,repo:sqliteAirStore(db),getWorkspace:()=>stateRow(db,s.agency_id),fetcher:airPreview?.fetch});
+    if(airPreview && result.mode==='test')result.localDemo=true;
+    output(res,200,result);return;
+   }
    if(p==='/api/proposals/preview'&&method==='POST'){rate(s.user_id+':proposal-pdf',20);output(res,200,await proposalPreview(stateRow(db,s.agency_id).state,data.id,cfg(s.agency_id,'whatsapp')));return;}
    if(p==='/api/proposals/send'&&method==='POST'){
     rate(s.user_id+':proposal-send',10);
@@ -97,6 +107,7 @@ export function createApp({directory,dist,env={},origin}={}){
    if(p==='/api/auth/password'&&method==='POST'){rate(s.user_id+':password',5);if(!passwordOK(data.password)||typeof data.current!=='string'||data.current.length>256)fail(422,'A nova senha deve ter pelo menos 10 caracteres.');const u=db.prepare('SELECT * FROM users WHERE id=?').get(s.user_id);if(!await passwordCheck(data.current,u.password_hash))fail(403,'Senha atual incorreta.');const pw=await passwordHash(data.password);transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(pw,s.user_id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(s.user_id);});output(res,200,makeSession(req,res,u));return;}
    if(p==='/api/auth/sessions'&&method==='GET'){const items=db.prepare('SELECT id,created_at,last_seen,user_agent FROM sessions WHERE user_id=? AND expires_at>?').all(s.user_id,now());output(res,200,{sessions:items.map(x=>({...x,current:x.id===s.id}))});return;}
    if(p.startsWith('/api/auth/sessions/')&&method==='DELETE'){const target=p.split('/').at(-1);if(target===s.id)fail(400,'Use Sair para encerrar a sessão atual.');db.prepare('DELETE FROM sessions WHERE id=? AND user_id=?').run(target,s.user_id);output(res,200,{ok:true});return;}
+   if(p==='/api/signatures/access'&&method==='GET'){output(res,200,docusealAccess(s.agency_id,env));return;}
    if(p==='/api/exchange'&&method==='GET'){output(res,200,await exchangeRates());return;}
    if(p==='/api/workspace'&&method==='GET'){output(res,200,{...stateRow(db,s.agency_id),services:integrationView(services(s.agency_id),isPlatformAdmin(s.user_id,env)),capabilities:{platformAdmin:isPlatformAdmin(s.user_id,env)}});return;}
    if(p==='/api/workspace'&&method==='PUT'){if(!Number.isInteger(data.version))fail(422,'Versão ausente.');const current=stateRow(db,s.agency_id);if(data.state&&typeof data.state==='object'){if(current.state.intakeReceipts)data.state.intakeReceipts=current.state.intakeReceipts;else delete data.state.intakeReceipts;}const version=saveState(db,s.agency_id,data.state,data.version,s.user_id);output(res,200,{version});return;}

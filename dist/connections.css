@@ -69,3 +69,4 @@
   .conn-small-heading { align-items: flex-start; }
   .conn-admin-actions { flex-direction: column; }
 }
+.wa-connect-panel{display:grid;gap:16px}.wa-connect-panel p{margin:0;line-height:1.6}.wa-connection-status{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.wa-connection-status strong{color:#17624b}.wa-connect-consent{display:flex;align-items:flex-start;gap:12px;line-height:1.6}.wa-connect-consent input{margin-top:5px;flex:none}.wa-pairing-qr{justify-self:center;max-width:100%;height:auto;border-radius:16px;border:1px solid #d9e3dd;background:#fff}.wa-connection-error{color:#a52921;background:#fff0ed;padding:12px;border-radius:10px}.wa-connect-panel .dialog-actions{flex-wrap:wrap}.wa-connect-panel button:disabled{opacity:.5;cursor:not-allowed}

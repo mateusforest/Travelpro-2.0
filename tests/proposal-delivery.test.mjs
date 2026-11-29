@@ -17,6 +17,14 @@ function fixture(){
  return {state,repo,calls,outbox,request,get stored(){return stored;},input(){return {id:'b',fingerprint:proposalSnapshot(stored,'b').fingerprint,message:'Olá, Marina. Sua viagem está no PDF.'};}};
 }
 test('proposal PDF is real, scoped and preserves quotation values',async()=>{const f=fixture(),p=await proposalPreview(f.state,'b',config);assert.equal(Buffer.from(p.base64,'base64').subarray(0,5).toString(),'%PDF-');assert.equal(p.ready,true);assert.match(p.message,/24.500,00/);await assert.rejects(()=>proposalPreview(f.state,'other',config),/não encontrada/);});
+test('Baileys proposal delivery uses its own connected conversation and sends the real PDF once',async()=>{
+ const f=fixture(),row=await f.repo.load(),t=row.state.whatsapp.threads[0],c={provider:'baileys',enabled:true,generation:'a'.repeat(32)};
+ Object.assign(t,{provider:'baileys',generation:c.generation,jid:'5511999999999@s.whatsapp.net',lastInbound:Date.now()-172800000});await f.repo.save(row.state,row.version);
+ assert.equal(deliveryEligibility(f.stored,proposalSnapshot(f.stored,'b'),config).ready,false);
+ assert.equal(deliveryEligibility(f.stored,proposalSnapshot(f.stored,'b'),{...c,generation:'other'}).ready,false);
+ let sends=0;const sendBaileys=async data=>{sends++;assert.equal(data.jid,t.jid);assert.equal(Buffer.from(data.document.base64,'base64').subarray(0,5).toString(),'%PDF-');return {status:'sent',remoteId:'baileys-pdf'};};
+ const input=f.input();assert.equal((await deliverProposal(f.repo,input,c,{sendBaileys})).status,'sent');assert.equal((await deliverProposal(f.repo,input,c,{sendBaileys})).status,'sent');assert.equal(sends,1);assert.equal(f.calls.length,0);
+});
 test('manual proposals use the personalized PDF without unlocking delivery',async()=>{
  const f=fixture();delete f.state.budgets[0].quoteId;delete f.state.budgets[0].trip;f.state.trips=[];
  const p=await proposalPreview(f.state,'b',config);

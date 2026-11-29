@@ -23,7 +23,7 @@ test('agency connections hide technical configuration and explain client WhatsAp
   assert.match(root.textContent,/atendimento aos clientes/);
   assert.match(root.textContent,/canal interno.*separado/s);
   assert.match(root.textContent,/planejado e não é ativado nesta tela/);
-  assert.match(root.textContent,/Assinatura eletrônica.*Clicksign.*integração em preparação/s);
+  assert.match(root.textContent,/Assinatura eletrônica.*DocuSeal.*código aberto/s);
   assert.match(root.textContent,/Open Finance.*Pluggy.*integração em preparação.*autorização/s);
   assert.match(root.textContent,/Reserva e pagamento continuam no portal da operadora/);
 });

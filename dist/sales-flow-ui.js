@@ -5,7 +5,7 @@
     let requesting=false;
     const state=()=>c.state, trip=id=>state().trips.find(t=>t.id===id);
     const btn=(label,action,id,primary=false)=>`<button type="button" class="${primary?'primary':'outline'}-button" data-action="${action}" data-id="${e(id)}">${label}</button>`;
-    const input=(label,name,value='',type='text',required=true)=>`<label class="form-field"><span>${label}</span><input name="${name}" type="${type}" value="${e(value)}" ${required?'required':''} ${type==='number'?'min="0" step="0.01"':''}></label>`;
+    const input=(label,name,value='',type='text',required=true)=>`<label class="form-field"><span>${label}</span><input name="${name}" type="${type}" value="${e(value)}" ${required?'required':''} ${name==='travelers'?'min="1" max="100" step="1"':type==='number'?'min="0" step="0.01"':''}></label>`;
     const area=(label,name,value='',max=6000)=>`<label class="form-field"><span>${label}</span><textarea name="${name}" maxlength="${max}" rows="3">${e(value)}</textarea></label>`;
     const select=(label,name,options,value)=>`<label class="form-field"><span>${label}</span><select name="${name}">${options.map(([k,v])=>`<option value="${k}" ${k===value?'selected':''}>${v}</option>`).join('')}</select></label>`;
     const submit=label=>`<div class="dialog-actions"><button class="primary-button" type="submit">${label}</button></div>`;
@@ -55,20 +55,23 @@
     }
     function quoteForm(t) {
       const d=t.sales?.request||t;
-      c.dialog('Fazer cotação',`<form data-form="sales-request"><input type="hidden" name="trip" value="${e(t.id)}"><p>O pedido já está vinculado a ${e(c.client(t.client).name)}.</p>${input('Destino','destination',d.destination==='A definir'?'':d.destination)}${input('Origem','origin',d.origin||'')}<div class="form-grid">${input('Ida','start',d.start||'','date')}${input('Volta','end',d.end||'','date')}</div>${input('Viajantes','travelers',t.travelersPending&&!t.sales?.request?'':d.travelers,'number')}${area('Pedido e preferências','notes',d.notes||'')}<p class="form-hint">${c.connected()?'Consulte a operadora e revise as ofertas recebidas.':'A conexão direta com a Europlus aguarda ativação. Guarde o pedido ou registre a cotação que recebeu por e-mail.'}</p><div class="dialog-actions"><button type="submit" name="intent" value="save" formnovalidate class="outline-button">Guardar pedido</button><button type="submit" name="intent" value="live" class="primary-button" ${c.connected()?'':'disabled'}>Consultar Europlus</button></div></form><div class="sales-links">${btn('Registrar cotação recebida','sales-receive',t.id)}</div>`,'COTAÇÃO');
+      const online=c.connected();
+      const manual='<button type="submit" name="intent" value="receive" formnovalidate class="'+(online?'outline':'primary')+'-button">Registrar oferta recebida</button>';
+      const live=online?'<button type="submit" name="intent" value="live" class="primary-button">Consultar tarifas</button>':'';
+      c.dialog('Fazer cotação',`<form data-form="sales-request"><input type="hidden" name="trip" value="${e(t.id)}"><p class="quote-client-name">${e(c.client(t.client).name)}</p><div class="form-grid">${input('Origem','origin',d.origin||'')}${input('Destino','destination',d.destination==='A definir'?'':d.destination)}${input('Ida','start',d.start||'','date')}${input('Volta','end',d.end||'','date')}</div>${input('Viajantes','travelers',t.travelersPending&&!t.sales?.request?'':d.travelers,'number')}${area('Pedido e preferências','notes',d.notes||'')}<p class="form-hint">${online?'Consulte as tarifas disponíveis ou registre uma oferta do seu fornecedor.':'Consulta de tarifas indisponível. Você pode guardar o pedido ou registrar uma oferta recebida.'}</p><div class="dialog-actions"><button type="submit" name="intent" value="save" formnovalidate class="outline-button">Guardar pedido</button>${manual}${live}</div></form>`,'COTAÇÕES');
     }
     function quotes(t) {
       c.dialog('Cotações deste atendimento',`<p>Escolha a oferta que vai apresentar ao cliente. O valor do pacote não é dividido entre serviços quando a operadora não informa essa divisão.</p>${(t.sales?.quotes||[]).slice().reverse().map(q=>`<section class="sales-quote"><p><strong>${e(q.reference||'Cotação recebida')}</strong> · ${q.source==='operator'?'Resposta do adaptador':'Registrada pela agência a partir da cotação'}<br>Validade: ${e(stamp(q.validUntil))}${F.expired(q.validUntil)?' · Atualização necessária':''}</p>${q.offers.map((o,i)=>`<article><h3>${e(o.name)} · ${c.money(o.total)}</h3><ul>${o.inclusions.map(v=>'<li>'+e(v)+'</li>').join('')}</ul><p>${e(o.terms)}</p>${btn('Preparar proposta','sales-build',t.id+'|'+q.id+'|'+i,true)}</article>`).join('')}</section>`).join('')||'<p>Nenhuma cotação recebida ainda.</p>'}<div class="sales-links">${btn('Fazer cotação','sales-quote',t.id)}${btn('Registrar cotação recebida','sales-receive',t.id)}</div>`,'COTAÇÕES');
     }
     function receive(t) {
       const d=t.sales?.request||t;
-      c.dialog('Registrar cotação recebida',`<form data-form="sales-receive"><input type="hidden" name="trip" value="${e(t.id)}"><p>Use os dados do e-mail ou documento da operadora. Este registro é manual; depois de conectado, o adaptador preencherá a cotação.</p>${input('Referência da cotação','reference','')}${input('Nome da oferta','name',t.title)}${input('Destino','destination',d.destination==='A definir'?'':d.destination)}<div class="form-grid">${input('Ida','start',d.start||'','date')}${input('Volta','end',d.end||'','date')}</div><div class="form-grid">${input('Viajantes','travelers',t.travelersPending&&!t.sales?.request?'':d.travelers,'number')}${input('Total do grupo (R$)','total','','number')}</div><div class="form-grid">${input('Validade informada','valid','','date')}${input('Horário limite, se informado','time','','time',false)}</div><p class="form-hint">Se houver horário, use seu horário local (${e(Intl.DateTimeFormat().resolvedOptions().timeZone)}). Sem horário, será registrada somente a data informada.</p>${area('O que está incluso (um serviço por linha)','inclusions')}${area('Condições da operadora','terms')}${submit('Guardar cotação')}</form>`,'COTAÇÃO RECEBIDA');
+      c.dialog('Registrar cotação recebida',`<form data-form="sales-receive"><input type="hidden" name="trip" value="${e(t.id)}"><p>Transcreva a oferta do fornecedor. O preço, a validade e as inclusões serão usados na proposta do cliente.</p>${input('Referência da cotação','reference','')}${input('Nome da oferta','name',t.title)}${input('Destino','destination',d.destination==='A definir'?'':d.destination)}<div class="form-grid">${input('Ida','start',d.start||'','date')}${input('Volta','end',d.end||'','date')}</div><div class="form-grid">${input('Viajantes','travelers',t.travelersPending&&!t.sales?.request?'':d.travelers,'number')}${input('Total do grupo (R$)','total','','number')}</div><div class="form-grid">${input('Validade informada','valid','','date')}${input('Horário limite, se informado','time','','time',false)}</div><p class="form-hint">Se houver horário, use seu horário local (${e(Intl.DateTimeFormat().resolvedOptions().timeZone)}). Sem horário, será registrada somente a data informada.</p>${area('O que está incluso (um serviço por linha)','inclusions')}${area('Condições da operadora','terms')}${submit('Guardar cotação')}</form>`,'COTAÇÃO RECEBIDA');
     }
     function fulfillment(t) {
       const f=t.sales?.fulfillment||{},b=F.currentBudget(t,state().budgets);
       if(b?.status!=='Aprovada')throw Error('Registre a aprovação da proposta antes de acompanhar a reserva.');
       const local=f.deadline&&!F.date(f.deadline)?new Date(new Date(f.deadline).getTime()-new Date(f.deadline).getTimezoneOffset()*60000).toISOString().slice(0,16):'';
-      c.dialog('Reserva, pagamento e emissão',`<form data-form="sales-fulfillment"><input type="hidden" name="trip" value="${e(t.id)}"><p>Consulte a Europlus e registre o que ela confirmou. O TravelPro não cria reservas nem cobra cartões nesta etapa.</p>${input('Localizador / referência','reference',f.reference||'','text',false)}${select('Reserva','reservation',[['pending','A iniciar'],['held','Reservada, aguardando confirmação'],['confirmed','Confirmada pela operadora']],f.reservation||'pending')}${input('Prazo de emissão no seu horário local','deadline',local,'datetime-local',false)}${input('Link de pagamento da operadora','paymentUrl',f.paymentUrl||'','url',false)}${select('Pagamento na operadora','payment',[['pending','Aguardando pagamento'],['paid','Pagamento confirmado']],f.payment||'pending')}${select('Emissão','emission',[['pending','Aguardando emissão'],['issued','Emitida pela operadora']],f.emission||'pending')}${area('Confirmação consultada (referência ou observação)','evidence',f.evidence||'')}<p class="form-hint">O cliente informa os dados do cartão somente no ambiente da operadora. O roteiro é liberado após confirmação da reserva, pagamento e emissão.</p>${submit('Salvar acompanhamento')}</form>`,'OPERAÇÃO');
+      c.dialog('Reserva, pagamento e emissão',`<form data-form="sales-fulfillment"><input type="hidden" name="trip" value="${e(t.id)}"><p>Registre aqui o localizador e as confirmações que você recebeu do fornecedor.</p>${input('Localizador / referência','reference',f.reference||'','text',false)}${select('Reserva','reservation',[['pending','A iniciar'],['held','Reservada, aguardando confirmação'],['confirmed','Confirmada pela operadora']],f.reservation||'pending')}${input('Prazo de emissão no seu horário local','deadline',local,'datetime-local',false)}${input('Link de pagamento da operadora','paymentUrl',f.paymentUrl||'','url',false)}${select('Pagamento na operadora','payment',[['pending','Aguardando pagamento'],['paid','Pagamento confirmado']],f.payment||'pending')}${select('Emissão','emission',[['pending','Aguardando emissão'],['issued','Emissão confirmada pelo fornecedor']],f.emission||'pending')}${area('Confirmação consultada (referência ou observação)','evidence',f.evidence||'')}<p class="form-hint">O cliente informa os dados do cartão somente no ambiente da operadora. O roteiro é liberado após confirmação da reserva, pagamento e emissão.</p>${submit('Salvar acompanhamento')}</form>`,'OPERAÇÃO');
     }
     function decision(b) {
       const options=b.status==='Aguardando aprovação'?[['approved','Cliente aprovou'],['adjustment','Cliente pediu ajuste']]:[['sent','Proposta enviada ao cliente']];
@@ -94,9 +97,35 @@
       const q=state().quickQuotes?.find(q=>q.id===id);if(!q)throw Error('Cotação não encontrada.');
       c.dialog('Cotação pronta',quickPresentation(q)+'<div class="dialog-actions">'+btn('Editar cotação','sales-quick-edit',id)+btn('Baixar cotação','sales-quick-download',id,true)+'</div>','REVISAR E COMPARTILHAR');
     }
-    function quickList() {
-      const rows=state().quickQuotes||[];
-      return `<section class="quick-quotes"><div class="section-heading"><h2>Cotações avulsas</h2><span class="muted-small">${rows.length} salva(s)</span></div>${rows.length?'<div class="budget-list">'+[...rows].reverse().map(q=>`<article class="attendance-card"><div><span class="eyebrow">${F.expired(q.validUntil)?'VALIDADE ENCERRADA':'COTAÇÃO AVULSA'}</span><h2>${e(q.name)}</h2><p>${e(q.request.destination)} · ${q.request.travelers} viajante(s)</p><p>Válida até ${quickDate(q.validUntil)}</p><strong>${c.money(q.offers[0].total)}</strong></div><div class="attendance-actions">${btn('Ver cotação','sales-quick-result',q.id,true)}${btn('Editar','sales-quick-edit',q.id)}</div></article>`).join('')+'</div>':'<div class="empty-state"><h2>Sua próxima cotação começa aqui</h2><p>Informe destino, datas, serviços e valores. O cadastro de cliente não é necessário.</p>'+btn('Gerar cotação','workflow-quote','',true)+'</div>'}</section>`;
+    function quoteRow(id,action,label,title,description,status){
+      return `<li><button type="button" class="quote-record" data-action="${action}" data-id="${e(id)}">
+        <span class="quote-record-label"><strong>${e(title)}</strong><small>${e(description)}</small></span>
+        <span class="quote-record-meta">${e(status)}</span>
+        <span class="quote-record-action">${label} <span aria-hidden="true">→</span></span>
+      </button></li>`;
+    }
+    function quoteLists(tab){
+      const linked=state().trips.filter(t=>t.sales?.request||t.sales?.quotes?.length||t.status==='Em cotação');
+      const standalone=state().quickQuotes||[];
+      const quick=tab==='avulsas'||(!tab&&!linked.length&&standalone.length>0);
+      const tabs=`<nav class="quote-desk-tabs" aria-label="Tipos de cotação">
+        <a href="#cotacao/atendimentos" ${quick?'':'aria-current="page"'}>Em atendimentos <span>${linked.length}</span></a>
+        <a href="#cotacao/avulsas" ${quick?'aria-current="page"':''}>Avulsas <span>${standalone.length}</span></a>
+      </nav>`;
+      if(quick){
+        if(!standalone.length)return tabs+'<div class="quote-desk-empty"><h2>Nenhuma cotação avulsa</h2><p>Use “Cotação avulsa” para apresentar serviços e valores sem abrir um atendimento.</p></div>';
+        return tabs+'<ul class="quote-records">'+standalone.slice().reverse().map(q=>quoteRow(q.id,'sales-quick-result','Ver cotação',q.name,
+          q.request.destination+' · '+c.money(q.offers[0].total),F.expired(q.validUntil)?'Validade encerrada':'Válida até '+quickDate(q.validUntil))).join('')+'</ul>';
+      }
+      if(!linked.length)return tabs+'<div class="quote-desk-empty"><h2>Nenhum pedido de cotação</h2><p>Use “Cotar para um cliente” para começar com um atendimento novo ou existente.</p></div>';
+      return tabs+'<ul class="quote-records">'+linked.slice().reverse().map(t=>{
+        const count=t.sales?.quotes?.length||0;
+        const title=t.sales?.request?.destination||t.destination||'Destino a confirmar';
+        const name=c.client(t.client).name,detail=t.title?.includes(name)?t.title:[name,t.title].filter(Boolean).join(' · ');
+        if(count)return quoteRow(t.id,'sales-quotes','Ver cotações',title,detail,count===1?'1 cotação recebida':count+' cotações recebidas');
+        if(!window.TravelWorkflow.canQuote(t))return quoteRow(t.id,'sales-open-attendance','Ver atendimento',title,detail,t.status);
+        return quoteRow(t.id,'sales-quote','Abrir pedido',title,detail,t.sales?.request?'Pedido guardado':'Em cotação');
+      }).join('')+'</ul>';
     }
     async function action(action,id) {
       if(action.startsWith('sales-quick-')){
@@ -107,6 +136,7 @@
       }
       if(proposals&&await proposals.action(action,id))return true;
       const t=trip(id);
+      if(action==='sales-open-attendance'){c.nav('viagem/'+encodeURIComponent(id));return true;}
       if(action==='new-budget'){if(t)quotes(t);else c.dialog('Escolher atendimento','<p>A proposta começa pela cotação do atendimento.</p>'+state().trips.map(t=>'<div class="sales-links">'+btn(e(t.title),'sales-quotes',t.id)+'</div>').join('')+(!state().trips.length?btn('Novo atendimento','new-attendance','',true):''),'PROPOSTAS');return true;}
       if(action==='new-itinerary'&&t&&!F.canItinerary(t)){c.toast('O roteiro fica disponível após confirmar reserva, pagamento e emissão.');return true;}
       if(!action.startsWith('sales-'))return false;
@@ -143,7 +173,7 @@
         if(d.id&&!old)throw Error('Cotação não encontrada. Reabra a lista.');
         const q={...result,id:old?.id||c.uid('aq'),name:d.name.trim(),request:{origin:d.origin.trim(),destination:d.destination.trim(),start:d.start,end:d.end,travelers:Number(d.travelers)},source:'manual',createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
         if(old)Object.assign(old,q);else state().quickQuotes.push(q);
-        await c.flush();c.close();c.render();quickResult(q.id);return true;
+        await c.flush();c.nav('cotacao/avulsas');quickResult(q.id);return true;
       }
       if(proposals&&await proposals.submit(name,d))return true;
       if(!name.startsWith('sales-'))return false;
@@ -157,7 +187,10 @@
           if(!c.connected())throw Error('A conexão direta aguarda ativação pela equipe TravelPro.');
           requesting=true;const form=document.querySelector('[data-form="sales-request"]');form?.querySelectorAll('button').forEach(b=>b.disabled=true);
           try{await c.flush();const result=await c.request('/operator/quote',{method:'POST',body:{request}});const latest=trip(request.trip);if(!latest||latest.client!==request.client)throw Error('O atendimento mudou durante a consulta. Confira o pedido.');storeQuote(latest,request,{...result,currency:result.currency||'BRL'},'operator');await c.flush();c.close();c.render();quotes(latest);}finally{requesting=false;form?.querySelectorAll('button').forEach(b=>b.disabled=false);}
-        }else {await c.flush();c.close();c.render();c.toast('Pedido guardado. Nenhuma solicitação enviada à operadora.');}
+        }else {
+          await c.flush();c.close();c.render();
+          if(d._intent==='receive')receive(t);else c.toast('Pedido guardado no atendimento.');
+        }
       }
       if(name==='sales-receive'){
         if(!t||!F.date(d.start)||!F.date(d.end)||d.end<d.start||!F.date(d.valid)||!d.destination.trim()||!d.reference.trim()||!Number.isInteger(Number(d.travelers))||Number(d.travelers)<1||Number(d.travelers)>100||d.total==='')throw Error('Confira referência, datas, viajantes, validade e total.');
@@ -168,7 +201,7 @@
       if(name==='sales-fulfillment'){if(!t)throw Error('Atendimento não encontrado.');F.recordFulfillment(t,F.currentBudget(t,state().budgets),{...d,deadline:d.deadline?new Date(d.deadline).toISOString():''});await c.flush();c.close();c.render();c.toast('Dados da reserva salvos com sucesso.');}
       return true;
     }
-    return {flow,decor,action,submitForm,quickForm,quickList,canItinerary:F.canItinerary};
+    return {flow,decor,action,submitForm,quickForm,quoteForm,quoteLists,canItinerary:F.canItinerary};
   }
   window.TravelSalesUI={create};
 })();

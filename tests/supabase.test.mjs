@@ -1,3 +1,8 @@
+import {docusealAccess} from '../backend/docuseal.mjs';
+import {handleAir} from '../backend/air-service.mjs';
+import {supabaseAirStore} from '../backend/air-store.mjs';
+import {signedHeaders} from '../backend/whatsapp-protocol.mjs';
+import * as whatsappBridge from '../backend/whatsapp-bridge.mjs';
 import * as ecosystem from '../backend/ecosystem.mjs';
 // Runs the actual API module with isolated Supabase substitutes. No real account or DB writes.
 import {test} from 'node:test';
@@ -17,19 +22,21 @@ import * as visualItinerary from '../backend/visual-itinerary.mjs';
 import * as templateExtraction from '../backend/template-extraction.mjs';
 const initial=JSON.parse(readFileSync(new URL('../backend/initial-state.json',import.meta.url)));
 const analyzedDraft={name:'Clara Intake',email:'',phone:'',destination:'Lisboa',start:'',end:'',notes:'Hotel central.',travelers:null};
-async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false}={}){
+async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false,bridgeReady=false}={}){
   const env={TRAVELPRO_PLATFORM_ADMIN_IDS:platformAdminIds,...(aiConfigured?{OPENAI_API_KEY:'fixture-openai-key',OPENAI_MODEL:'fixture-model'}:{})};
   const state=structuredClone(initial);state.agency='Agency A';
   let stored={data:structuredClone(state),version},writes=0;
   const calls=[],providerCalls=[];
-  const db={from(table){const filters={};const q={select(){return q;},eq(k,v){filters[k]=v;return q;},order(){return q;},range(){return q;},maybeSingle(){return run();},single(){return run();},then(ok,bad){return run().then(ok,bad);}};
-    async function run(){calls.push({table,filters:{...filters}});if(table==='travelpro_state')return {data:structuredClone(stored),error:null};if(table==='travelpro_integrations')return {data:integrationConfigs[filters.service]?{config:structuredClone(integrationConfigs[filters.service]),secret:null}:null,error:null};throw Error('Unexpected table '+table);}return q;},
+  const db={from(table){const filters={};let mutation;const q={upsert(value){integrationConfigs[value.service]=structuredClone(value.config);calls.push({table,upsert:value});return Promise.resolve({error:null});},update(value){mutation=value;return q;},select(){return q;},eq(k,v){filters[k]=v;return q;},order(){return q;},range(){return q;},maybeSingle(){return run();},single(){return run();},then(ok,bad){return run().then(ok,bad);}};
+    async function run(){if(mutation&&table==='travelpro_integrations'){integrationConfigs[filters.service]=structuredClone(mutation.config);return {error:null};}calls.push({table,filters:{...filters}});if(table==='travelpro_state')return {data:structuredClone(stored),error:null};if(table==='travelpro_integrations')return {data:integrationConfigs[filters.service]?{config:structuredClone(integrationConfigs[filters.service]),secret:null}:null,error:null};throw Error('Unexpected table '+table);}return q;},
     async rpc(name,args){if(name==='travelpro_rate_limit'){assert.match(args.p_key,/^user-a:/);return {data:true,error:null};}assert.equal(name,'travelpro_save_state');assert.equal(args.p_workspace,workspaceId);if(args.p_version!==stored.version)return {error:{code:'40001'}};stored={data:structuredClone(args.p_data),version:stored.version+1};writes++;return {data:stored.version,error:null};}};
   const user={id:'user-a',email:'test@example.invalid',user_metadata:{name:'Test'}};
   db.storage={from(bucket){assert.equal(bucket,'travelpro-private');return {async upload(key,bytes,options){calls.push({bucket,key,options});if(/[^a-z0-9/_.-]/i.test(key))return {error:{message:'Invalid key'}};return {data:{path:key},error:null};},async createSignedUploadUrl(key,options){calls.push({bucket,key,options});return {data:{signedUrl:'https://example.supabase.co/storage/v1/object/upload/sign/'+key+'?token=test'},error:null};},async download(key){calls.push({bucket,key});return Object.hasOwn(storedFiles,key)?{data:new Blob([storedFiles[key]]),error:null}:{data:null,error:{message:'not found'}};}};}};
   const access={workspace:workspaceId?{id:workspaceId,name:'Agency A',type:'operations'}:null,membershipRole:role,profile:null};
   class ApiResponse extends Response{static json(body,init){return new ApiResponse(JSON.stringify(body),{...init,headers:{...init?.headers,'Content-Type':'application/json'}});}static redirect(url){return new ApiResponse(null,{status:307,headers:{Location:String(url)}});}}
-  const imports={
+  const imports={'../docuseal.mjs':{docusealAccess:(wid)=>docusealAccess(wid,env)},
+    '../air-service.mjs':{handleAir},'../air-store.mjs':{supabaseAirStore},
+    '../whatsapp-bridge.mjs':{...whatsappBridge,parseBridgeEvent:(raw,headers)=>whatsappBridge.parseBridgeEvent(raw,headers,{TRAVELPRO_WHATSAPP_SECRET:'a'.repeat(64)}),bridgeAvailable:()=>bridgeReady,bridgeCall:async(wid,action,payload)=>{calls.push({bridgeWorkspace:wid,bridgeAction:action,payload});return {status:'disconnected'};}},
     "../ecosystem.mjs":ecosystem,
     '../exchange.mjs':{exchangeRates:async()=>({rates:{BRL:1,USD:5,EUR:6},dates:{USD:'2026-10-01',EUR:'2026-10-01'},stale:false})},
     '../template-extraction.mjs':templateExtraction,
@@ -47,10 +54,35 @@ async function fixture({role='owner',workspaceId='agency-a',version=1,platformAd
   const context=vm.createContext({process:{env},URL,Buffer,console,structuredClone,fetch:async()=>{throw Error('Unexpected external request');}});
   const module=new vm.SourceTextModule(readFileSync(new URL('../backend/supabase/app.mjs',import.meta.url),'utf8'),{context});
   await module.link(async name=>{const values=imports[name];assert.ok(values,'Unexpected import '+name);return new vm.SyntheticModule(Object.keys(values),function(){for(const [k,v]of Object.entries(values))this.setExport(k,v);},{context});});await module.evaluate();
-  const request=(path,method='GET',body)=>module.namespace.handle(new Request('http://localhost:3000/api/'+path,{method,headers:{Host:'localhost:3000',Origin:'http://localhost:3000','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}));
+  const request=(path,method='GET',body,headers={})=>module.namespace.handle(new Request('http://localhost:3000/api/'+path,{method,headers:{Host:'localhost:3000',Origin:'http://localhost:3000','Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)}));
   return {request,state,calls,providerCalls,get writes(){return writes;},get stored(){return structuredClone(stored);}};
 }
+test('WhatsApp connection is manager-only and never trusts client workspace IDs',async()=>{
+ const member=await fixture({role:'member',bridgeReady:true});for(const [path,method]of [['connection','GET'],['connect','POST'],['disconnect','POST']])assert.equal((await member.request('whatsapp/'+path,method,method==='GET'?undefined:{consent:true})).status,403);
+ const f=await fixture({bridgeReady:true});assert.equal((await f.request('whatsapp/connect','POST',{consent:false})).status,422);
+ assert.equal((await f.request('whatsapp/connect','POST',{consent:true,workspaceId:'other'})).status,200);
+ assert.equal(f.calls.find(c=>c.bridgeAction==='connect').bridgeWorkspace,'agency-a');assert.equal(f.calls.find(c=>c.upsert)?.upsert.workspace_id,'agency-a');
+ const status=await f.request('whatsapp/connection');assert.equal(status.status,200);assert.equal((await status.json()).generation,undefined);
+});
+test('Baileys webhook authenticates, scopes, deduplicates and starts with human review',async()=>{
+ const wid='11111111-1111-4111-8111-111111111111',generation='b'.repeat(32),f=await fixture({workspaceId:wid,integrationConfigs:{'whatsapp-baileys':{enabled:true,generation}}});
+ const event={workspaceId:wid,generation,type:'message',id:'wa-1',jid:'12345678@lid',phone:'5511999999999',text:'Quero viajar',name:'Teste',timestamp:Date.now()};
+ assert.equal((await f.request('webhooks/whatsapp-baileys','POST',event)).status,403);
+ const send=e=>f.request('webhooks/whatsapp-baileys','POST',e,signedHeaders('a'.repeat(64),'POST','/api/webhooks/whatsapp-baileys',JSON.stringify(e)));
+ assert.equal((await send(event)).status,200);const count=f.writes;assert.equal((await send(event)).status,200);assert.equal(f.writes,count);
+ const thread=f.stored.data.whatsapp.threads.find(t=>t.provider==='baileys');assert.equal(thread.mode,'human');assert.equal(thread.jid,event.jid);assert.equal(thread.messages.length,1);
+ assert.equal((await send({...event,generation:'c'.repeat(32),id:'wa-2'})).status,200);assert.equal(f.writes,count);
+ assert.ok(f.calls.filter(c=>c.filters).every(c=>c.filters.workspace_id===wid));
+});
 test('authenticated workspace queries are scoped to the selected agency',async()=>{const f=await fixture();const res=await f.request('workspace');assert.equal(res.status,200);assert.equal((await res.json()).state.agency,'Agency A');assert.ok(f.calls.length>1);assert.ok(f.calls.every(c=>c.filters.workspace_id==='agency-a'));});
+test('air routes expose availability without secrets and require a trip owned by the authenticated workspace',async()=>{
+  const f=await fixture();
+  const status=await f.request('air/status');assert.equal(status.status,200);
+  assert.deepEqual(await status.json(),{mode:'unavailable',canSearch:false,canIssue:false,order:null});
+  const missing=await f.request('air/search','POST',{trip:'outside-agency'});assert.equal(missing.status,404);
+  assert.ok(f.calls.every(c=>c.filters.workspace_id==='agency-a'));
+  const guest=await fixture({workspaceId:null});assert.equal((await guest.request('air/status')).status,403);
+});
 test('user without workspace cannot reach database',async()=>{const f=await fixture({workspaceId:null});const res=await f.request('workspace');assert.equal(res.status,403);assert.equal(f.calls.length,0);});
 test('ordinary member cannot change agency configuration',async()=>{const f=await fixture({role:'member'});f.state.agency='Another agency';const res=await f.request('workspace','PUT',{version:1,state:f.state});assert.equal(res.status,403);assert.equal(f.writes,0);});
 test('ordinary member can save operational data',async()=>{const f=await fixture({role:'member'});f.state.clients.push({id:'new-client',name:'Client',email:'',phone:''});const res=await f.request('workspace','PUT',{version:1,state:f.state});assert.equal(res.status,200);assert.equal(f.writes,1);});
@@ -162,3 +194,5 @@ test('customer documents with spaces accents and symbols use valid private stora
 test('ecosystem authorization requires the workspace owner and a confirmed email',async()=>{
  for(const role of ['member','admin','owner']){const f=await fixture({role});const res=await f.request('ecosystem/authorize','POST',{target:'vuei',challenge:'A'.repeat(43)});assert.equal(res.status,403);assert.equal(f.writes,0);}
 });
+
+test('DocuSeal access uses authenticated agency and stays disabled without installation',async()=>{const f=await fixture();const r=await f.request('signatures/access');assert.equal(r.status,200);assert.deepEqual(await r.json(),{provider:'docuseal',edition:'open-source',configured:false,automatic:false});});

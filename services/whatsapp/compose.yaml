@@ -1,0 +1,23 @@
+services:
+  whatsapp:
+    build:
+      context: ../..
+      dockerfile: services/whatsapp/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3080
+      WHATSAPP_DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:3080:3080"
+    volumes:
+      - whatsapp-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+volumes:
+  whatsapp-data:

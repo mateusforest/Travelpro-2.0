@@ -22,6 +22,12 @@ test('TravelPro integrated backend',async t=>{
   assert.equal((await anon.call('/auth/login','POST',{email:'a@example.com',password:'wrong'})).status,401);
   assert.equal((await a.call('/auth/session')).data.user.email,'a@example.com');
  });
+ await t.test('air status and checkout require agency authentication and CSRF',async()=>{
+  assert.equal((await anon.call('/air/status')).status,401);
+  assert.deepEqual((await a.call('/air/status')).data,{mode:'unavailable',canSearch:false,canIssue:false,order:null});
+  assert.equal((await a.call('/air/orders','POST',{trip:'another-agency'},{'X-CSRF-Token':''})).status,403);
+  assert.equal((await a.call('/air/search','POST',{trip:'another-agency'})).status,404);
+ });
  await t.test('local aliases support login without accepting foreign hosts or origins',async()=>{
   const local='http://localhost:'+app.server.address().port;
   const raw=(route,headers,body)=>new Promise((resolve,reject)=>{const req=http.request(origin+route,{method:body?'POST':'GET',headers},res=>{res.resume();res.on('end',()=>resolve({status:res.statusCode,headers:res.headers}));});req.on('error',reject);req.end(body);});

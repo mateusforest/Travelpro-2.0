@@ -21,15 +21,21 @@ test('malformed and old rates are rejected',async()=>{
 test('calculator parses BR amounts, converts in both directions, swaps and maintains clock preferences',async t=>{
   const dom=new JSDOM('<header class="portal-header"><div class="header-end"></div></header><main id="portal-main"></main>',{url:'https://travelpro.test/portal.html',runScripts:'outside-only'});t.after(()=>dom.window.close());
   const w=dom.window;w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
-  w.AbortSignal.timeout=()=>undefined;let fail=false;
-  w.fetch=async(url,options)=>{assert.equal(url,'/api/exchange');assert.equal(options.headers['X-TravelPro-Background'],'1');if(fail)throw Error();return {ok:true,json:async()=>({rates:{BRL:1,USD:5,EUR:6},dates:{USD:'2026-10-01',EUR:'2026-10-01'},stale:false})};};
+  w.AbortSignal.timeout=()=>undefined;let fail=false,requests=0;
+  w.fetch=async(url,options)=>{requests++;assert.equal(url,'/api/exchange');assert.equal(options.headers['X-TravelPro-Background'],'1');if(fail)throw Error();return {ok:true,json:async()=>({rates:{BRL:1,USD:5,EUR:6},dates:{USD:'2026-10-01',EUR:'2026-10-01'},stale:false})};};
   w.eval(readFileSync(new URL('../dist/portal-chrome.js',import.meta.url),'utf8'));w.TravelChrome.mount();
   await new Promise(r=>setTimeout(r,20));
   const $=s=>w.document.querySelector(s),change=el=>el.dispatchEvent(new w.Event('change'));
+  assert.equal($('.portal-header [data-clock], .portal-header [data-fx]'),null);
+  assert.equal(w.document.querySelectorAll('#exchange-dialog [data-clock]').length,3);
+  assert.equal(w.document.querySelectorAll('#exchange-dialog [data-fx]').length,2);
   assert.equal(w.TravelChrome.parseAmount('1.250,50'),1250.5);assert.equal(w.TravelChrome.parseAmount('0,01'),.01);
   for(const bad of ['-1','1,000.50','12a','Infinity','1,2,3',''])assert.equal(w.TravelChrome.parseAmount(bad),null,bad);
   assert.equal(w.TravelChrome.convert(100,'USD','EUR',{USD:5,EUR:6}),500/6);
-  $('.market-calculator').click();assert.equal($('#exchange-dialog').open,true);assert.match($('#fx-result').textContent,/5\.000,00/);
+  assert.equal(requests,0);
+  $('.market-calculator').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(requests,1);assert.equal($('#exchange-dialog').open,true);assert.match($('#fx-result').textContent,/5\.000,00/);
   $('#fx-swap').click();assert.equal($('#fx-from').value,'BRL');assert.match($('#fx-result').textContent,/200,00/);
   $('#fx-amount').value='0,00';$('#fx-amount').dispatchEvent(new w.Event('input'));assert.match($('#fx-result').textContent,/0,00/);
   $('#fx-amount').value='bad';$('#fx-amount').dispatchEvent(new w.Event('input'));assert.equal($('#fx-result').textContent,'—');assert.equal($('#fx-amount').getAttribute('aria-invalid'),'true');

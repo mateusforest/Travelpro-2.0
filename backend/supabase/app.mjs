@@ -1,3 +1,7 @@
+import {docusealAccess} from '../docuseal.mjs';
+import {handleAir} from '../air-service.mjs';
+import {supabaseAirStore} from '../air-store.mjs';
+import {bridgeAvailable,bridgeCall,parseBridgeEvent} from '../whatsapp-bridge.mjs';
 import {ecosystemTargets,ecosystemPayload,issueEcosystemCode,redeemEcosystemCode} from '../ecosystem.mjs';
 import {visualItinerary} from '../visual-itinerary.mjs';
 import {exchangeRates} from '../exchange.mjs';
@@ -51,6 +55,7 @@ function encryptionKey(){const value=process.env.TRAVELPRO_ENCRYPTION_KEY;if(!/^
 function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',encryptionKey(),iv);const bytes=Buffer.concat([cipher.update(JSON.stringify(value)),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),bytes]).toString('base64');}
 function decrypt(value){if(!value)return {};const b=Buffer.from(value,'base64'),cipher=createDecipheriv('aes-256-gcm',encryptionKey(),b.subarray(0,12));cipher.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([cipher.update(b.subarray(28)),cipher.final()]).toString());}
 async function cfg(a,service){const {data,error}=await a.db.from('travelpro_integrations').select('config,secret').eq('workspace_id',a.wid).eq('service',service).maybeSingle();dbError(error);const config={...data?.config,...decrypt(data?.secret)};if(service==='openai'){config.key||=process.env.OPENAI_API_KEY;config.model||=process.env.OPENAI_OPERATIONS_MODEL||process.env.OPENAI_MODEL;}return config;}
+async function deliveryConfig(a){const c=await cfg(a,'whatsapp-baileys');return c.enabled?{...c,provider:'baileys'}:cfg(a,'whatsapp');}
 async function services(a){return Promise.all(providerNames.map(async service=>{const c=await cfg(a,service);return {...connectionStatus(service,c),config:Object.fromEntries(['model','endpoint','phoneId','version'].filter(k=>c[k]).map(k=>[k,c[k]]))};}));}
 
 async function legacyRows(a,table){
@@ -122,6 +127,7 @@ export async function handle(request){
   }
   if(path==='auth/callback'&&method==='GET')return await callback(request);
   if(path==='webhooks/whatsapp')return await whatsappWebhook(request);
+  if(path==='webhooks/whatsapp-baileys'&&method==='POST')return await baileysWebhook(request);
   if(path==='cron/granatum'&&method==='POST'){
     const bearer=request.headers.get('authorization')||'';if(!/^Bearer [a-f0-9]{64}$/.test(bearer))fail(401,'Acesso não autorizado.');
     const db=admin(),secret=await db.rpc('travelpro_granatum_cron_secret');dbError(secret.error);
@@ -150,6 +156,32 @@ export async function handle(request){
   }
   const a=await actor();
   if(path!=='auth/logout')await enforceIdle(a,request);
+  if(path.startsWith('air/')){
+    await rate(a,'air',40);
+    return json(await handleAir({action:path.slice(4),method,input:method==='GET'?Object.fromEntries(url.searchParams):data,
+        agency:a.wid,actor:a.user.id,manager:canManageWorkspace(a.access),env:process.env,repo:supabaseAirStore(a.db),getWorkspace:()=>workspace(a)}));
+  }
+  if(path==='signatures/access'&&method==='GET')return json(docusealAccess(a.wid));
+  if(path==='whatsapp/connection'&&method==='GET'){
+    requireManager(a);await rate(a,'wa_status',30);const c=await cfg(a,'whatsapp-baileys');
+    if(!bridgeAvailable())return json({available:false,status:'unavailable'});
+    if(!c.enabled)return json({available:true,status:'disconnected'});
+    return json({available:true,...await bridgeCall(a.wid,'status',{generation:c.generation})});
+  }
+  if(path==='whatsapp/connect'&&method==='POST'){
+    requireManager(a);await rate(a,'wa_connect',5);if(data.consent!==true)fail(422,'Confirme a autorização para conectar este número.');
+    if(!bridgeAvailable())fail(503,'O servidor de WhatsApp ainda precisa ser ativado pela equipe TravelPro.');
+    await workspace(a);const old=await cfg(a,'whatsapp-baileys');
+    const config={enabled:true,generation:old.enabled&&old.generation||randomBytes(16).toString('hex'),consentedBy:a.user.id,consentedAt:new Date().toISOString()};
+    const r=await a.db.from('travelpro_integrations').upsert({workspace_id:a.wid,service:'whatsapp-baileys',config,secret:''},{onConflict:'workspace_id,service'});dbError(r.error);
+    return json({available:true,...await bridgeCall(a.wid,'connect',{generation:config.generation})});
+  }
+  if(path==='whatsapp/disconnect'&&method==='POST'){
+    requireManager(a);await rate(a,'wa_connect',5);const c=await cfg(a,'whatsapp-baileys');
+    const r=await a.db.from('travelpro_integrations').update({config:{...c,enabled:false}}).eq('workspace_id',a.wid).eq('service','whatsapp-baileys');dbError(r.error);
+    if(c.generation)try{await bridgeCall(a.wid,'disconnect',{generation:c.generation});}catch{fail(503,'Recebimento no portal desativado. Não foi possível desligar o aparelho remoto. No celular, abra Aparelhos conectados e remova TravelPro.');}
+    return json({status:'disconnected'});
+  }
   if(path==='ecosystem/authorize'&&method==='POST'){
     if(a.access.membershipRole!=='owner')fail(403,'O titular da agência deve iniciar o acesso integrado.');await rate(a,'ecosystem',10);
     const payload=ecosystemPayload(a,(await workspace(a)).state,data.target,data.record);
@@ -158,11 +190,11 @@ export async function handle(request){
     await a.db.from('travelpro_integrations').delete().eq('workspace_id',a.wid).like('service','ecosystem-code:%').lt('config->>expires',String(Date.now()));
     return json({code,callback:ecosystemTargets[data.target]+'/api/travelpro/callback'});
   }
-  if(path==='proposals/preview'&&method==='POST'){await rate(a,'proposal_pdf',20);return json(await proposalPreview((await workspace(a)).state,data.id,await cfg(a,'whatsapp')));}
+  if(path==='proposals/preview'&&method==='POST'){await rate(a,'proposal_pdf',20);return json(await proposalPreview((await workspace(a)).state,data.id,await deliveryConfig(a)));}
   if(path==='proposals/send'&&method==='POST'){
     await rate(a,'proposal_send',10);
     const repo={scope:a.wid,load:()=>workspace(a),save:(state,version)=>save(a,state,version),find:async id=>{const r=await a.db.from('travelpro_outbox').select('status,remote_id').eq('workspace_id',a.wid).eq('id',id).maybeSingle();dbError(r.error);return r.data;},claim:async id=>{const r=await a.db.from('travelpro_outbox').insert({workspace_id:a.wid,id});if(r.error?.code==='23505')return false;dbError(r.error);return true;},update:async(id,status,remote_id=null)=>{const r=await a.db.from('travelpro_outbox').update({status,remote_id}).eq('workspace_id',a.wid).eq('id',id);dbError(r.error);}};
-    return json(await deliverProposal(repo,data,await cfg(a,'whatsapp')));
+    const c=await deliveryConfig(a);return json(await deliverProposal(repo,data,c,{sendBaileys:payload=>bridgeCall(a.wid,'send',{...payload,generation:c.generation})}));
   }
   if(path==='finance/granatum'&&method==='GET')return json(await granatumStatus(a.db,a.wid));
   if(path==='finance/granatum/connect'&&method==='POST'){
@@ -255,12 +287,38 @@ export async function handle(request){
 async function draft(a,threadId){const row=await workspace(a),thread=row.state.whatsapp.threads.find(t=>t.id===threadId);if(!thread)fail(404,'Conversa não encontrada.');if(thread.mode!=='cos')fail(409,'O agente está pausado neste atendimento.');const answer=await cosReply(await cfg(a,'openai'),thread.messages.map(m=>({role:m.role==='customer'?'user':'cos',text:m.text})),{agency:row.state.agency,traveler:thread.profile,instructions:row.state.whatsapp.config.instructions,agent:{name:row.state.whatsapp.config.name,tone:row.state.whatsapp.config.tone,welcome:row.state.whatsapp.config.welcome}});if(!answer)fail(503,'Conecte a IA para preparar respostas.');thread.draft=answer;return {draft:answer,version:await save(a,row.state,row.version)};}
 async function sendWhatsApp(a,input){
  await rate(a,'send',30);const row=await workspace(a),t=row.state.whatsapp.threads.find(t=>t.id===input.threadId),text=clean(input.text,4000),id=clean(input.requestId,100);
- if(!t||t.channel!=='live'||t.mode==='closed'||!text||!id)fail(422,'Escolha uma conversa real aberta e escreva a resposta.');if(!t.lastInbound||Date.now()-t.lastInbound>86400000)fail(422,'A janela de resposta terminou. O envio por template ainda não está integrado.');const c=await cfg(a,'whatsapp');if(!connectionStatus('whatsapp',c).configured)fail(503,'WhatsApp não configurado.');
+ if(!t||t.channel!=='live'||t.mode==='closed'||!text||!id)fail(422,'Escolha uma conversa real aberta e escreva a resposta.');
+ const baileys=t.provider==='baileys',c=await cfg(a,baileys?'whatsapp-baileys':'whatsapp');
+ if(baileys){if(!c.enabled||c.generation!==t.generation)fail(409,'Reconecte o WhatsApp e aguarde uma nova mensagem deste contato.');}
+ else{if(!t.lastInbound||Date.now()-t.lastInbound>86400000)fail(422,'A janela de resposta terminou. O envio por template ainda não está integrado.');if(!connectionStatus('whatsapp',c).configured)fail(503,'WhatsApp não configurado.');}
  const inserted=await a.db.from('travelpro_outbox').insert({workspace_id:a.wid,id});if(inserted.error?.code==='23505'){const old=await a.db.from('travelpro_outbox').select('status,remote_id').eq('workspace_id',a.wid).eq('id',id).single();dbError(old.error);return {status:old.data.status,remoteId:old.data.remote_id};}dbError(inserted.error);
- let remoteId;try{const result=await remote(`https://graph.facebook.com/${c.version}/${c.phoneId}/messages`,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:t.phone.replace(/\D/g,''),type:'text',text:{body:text}})});remoteId=result.messages?.[0]?.id;if(!remoteId)throw Error('unconfirmed');}catch(error){await a.db.from('travelpro_outbox').update({status:'unknown'}).eq('workspace_id',a.wid).eq('id',id);throw error;}
+ let remoteId;try{if(baileys){const result=await bridgeCall(a.wid,'send',{generation:c.generation,jid:t.jid,id,text});if(result.status!=='sent'||!result.remoteId)fail(502,'Envio não confirmado. Confira a conversa no WhatsApp.');remoteId=result.remoteId;}else{const result=await remote(`https://graph.facebook.com/${c.version}/${c.phoneId}/messages`,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:t.phone.replace(/\D/g,''),type:'text',text:{body:text}})});remoteId=result.messages?.[0]?.id;}if(!remoteId)throw Error('unconfirmed');}catch(error){await a.db.from('travelpro_outbox').update({status:'unknown'}).eq('workspace_id',a.wid).eq('id',id);throw error;}
  // Do not repeat a provider send if a concurrent edit prevents saving the local history.
  for(let attempt=0;attempt<3;attempt++){try{const latest=await workspace(a),thread=latest.state.whatsapp.threads.find(x=>x.id===t.id);if(!thread)fail(409,'A mensagem foi enviada, mas a conversa foi removida.');if(!thread.messages.some(m=>m.id===remoteId))thread.messages.push({id:remoteId,role:'team',text,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});thread.draft='';await save(a,latest.state,latest.version);break;}catch(error){if(error.status!==409||attempt===2){await a.db.from('travelpro_outbox').update({status:'sent_sync_pending',remote_id:remoteId}).eq('workspace_id',a.wid).eq('id',id);fail(409,'Mensagem enviada. O histórico precisa ser conciliado; não repita o envio.');}}}
  const updated=await a.db.from('travelpro_outbox').update({status:'sent',remote_id:remoteId}).eq('workspace_id',a.wid).eq('id',id);dbError(updated.error);return {status:'sent',remoteId};
+}
+async function baileysWebhook(request){
+ const event=parseBridgeEvent(await request.text(),request.headers),db=admin();
+ const a={db,wid:event.workspaceId,user:{id:null,email:''},access:{membershipRole:'owner',workspace:{id:event.workspaceId,type:'operations'}}};
+ const c=await cfg(a,'whatsapp-baileys');if(!c.enabled||c.generation!==event.generation)return json({ignored:true});
+ const messageId='baileys:'+createHash('sha256').update(event.generation+':'+event.jid+':'+event.id).digest('hex');
+ for(let attempt=0;attempt<3;attempt++)try{
+  const existing=await db.from('travelpro_state').select('data,version').eq('workspace_id',a.wid).maybeSingle();dbError(existing.error);if(!existing.data)fail(503,'Agência indisponível.');
+  const row={state:existing.data.data,version:existing.data.version};
+  if(row.state.whatsapp.threads.some(t=>t.messages.some(m=>m.id===messageId)))return json({ok:true});
+  let t=row.state.whatsapp.threads.find(t=>t.provider==='baileys'&&t.jid===event.jid&&t.generation===event.generation);
+  if(!t){t={id:randomUUID(),name:clean(event.name,120)||'Contato WhatsApp',phone:clean(event.phone,20),provider:'baileys',generation:event.generation,jid:event.jid,mode:'human',channel:'live',profile:{},messages:[],events:['Contato recebido pelo WhatsApp conectado. Ative o agente nesta conversa para preparar sugestões.'],draft:''};row.state.whatsapp.threads.push(t);}
+  if(!t.phone&&/^\d{8,15}$/.test(event.phone||''))t.phone=event.phone;
+  if(row.state.whatsapp.config.autoLead)t.lead=true;
+  if(row.state.whatsapp.config.autoLead&&!t.clientId&&/^\d{8,15}$/.test(t.phone)){
+   let client=row.state.clients.find(c=>!c.deletedAt&&c.phone.replace(/\D/g,'')===t.phone);
+   if(!client){client={id:randomUUID(),name:t.name,phone:t.phone,email:'',origin:'WhatsApp',tag:'Lead',notes:''};row.state.clients.push(client);}t.clientId=client.id;
+  }
+  t.lastInbound=Math.max(t.lastInbound||0,event.timestamp);t.messages.push({id:messageId,role:'customer',text:event.text,time:new Date(event.timestamp).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});
+  await save(a,row.state,row.version);
+  if(row.state.whatsapp.config.autoDraft&&t.mode==='cos')after(async()=>{try{await draft(a,t.id);}catch(error){console.error('TravelPro draft pending:',error.status||error.name);}});
+  return json({ok:true});
+ }catch(error){if(error.status!==409||attempt===2)throw error;}
 }
 async function whatsappWebhook(request){
  const db=admin(),url=new URL(request.url);const {data:connections,error}=await db.from('travelpro_integrations').select('*').eq('service','whatsapp');dbError(error);

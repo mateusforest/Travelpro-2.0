@@ -17,13 +17,14 @@ async function waitFor(predicate,label){
   throw new Error('Portal did not reach expected state: '+label);
 }
 
-async function fixture(t,{pathname='/portal.html',workspace,chatGate,intake=false,intakeGate,dropFirstIntakeResponse=false,extractError=false}={}){
+async function fixture(t,{pathname='/portal.html',workspace,chatGate,intake=false,intakeGate,dropFirstIntakeResponse=false,extractError=false,menuMedia}={}){
   let saved=clone(workspace||JSON.parse(read('backend/initial-state.json'))),version=1;
   saved.agency='Agência de teste isolada';
   const writes=[],chats=[],uploads=[],intakes=[];
   const dom=new JSDOM(read('dist/portal.html'),{url:'http://localhost'+pathname,runScripts:'outside-only'});
   t.after(()=>dom.window.close());
   const w=dom.window,d=w.document;
+  if(menuMedia)w.matchMedia=()=>menuMedia;
   w.scrollTo=()=>{};
   w.structuredClone=structuredClone;
   w.URL.createObjectURL=blob=>{assert.equal(blob.type,'application/pdf');return 'blob:http://localhost/test-proposal';};
@@ -233,9 +234,10 @@ test('client referral and relationship survive editing; manual confirmation reco
  const invalid=clone(f.saved);invalid.clients[1].referredBy='referred';assert.throws(()=>validateState(invalid),/indicou/);
 });
 
-test('home steps and quote CTA open real operational routes; trips filter existing records',async t=>{
+test('daily work shortcuts and quote CTA open operational routes; trips filter existing records',async t=>{
   const f=await fixture(t);
-  assert.equal(f.d.querySelectorAll('.workflow-steps button').length,5);
+  assert.deepEqual(Array.from(f.d.querySelectorAll('.desk-sales-actions button'),b=>b.dataset.action),['workflow-linked-quote','workflow-proposals','workflow-reservations']);
+  click(f,'workflow-linked-quote');assert.ok(f.d.querySelector('#dialog-body [data-form="attendance"]'));
   assert.ok(f.d.querySelector('#portal-dock a[href="cotacao.html"]'));
   assert.ok(f.d.querySelector('#portal-dock a[href="viagens.html"]'));
   await f.portal.workspaceAction('workflow-quote');assert.equal(f.d.querySelector('#dialog-title').textContent,'Gerar cotação');
@@ -249,6 +251,54 @@ test('home steps and quote CTA open real operational routes; trips filter existi
   f.w.history.pushState({},'','/viagens.html?id=emitidas');f.portal.render();assert.match(f.d.querySelector('.page-title').textContent,/Viagens/);
   assert.match(f.d.querySelector('.trip-stage-tabs [aria-current="page"]').textContent,/Emitidas/);
   assert.equal(f.saved.trips.length,0,'navigation never creates fake trips');
+});
+
+test('quoting from Hoje keeps the client, request and offer in one attendance after a failed save and retry',async t=>{
+  const f=await fixture(t);
+  click(f,'workflow-linked-quote');
+  const form=f.d.querySelector('[data-form="attendance"]');
+  assert.equal(form.elements.next.value,'quote');
+  form.elements.namedItem('name').value='Cliente da cotação';
+  form.elements.destination.value='Lisboa';
+  form.elements.request.value='Dois quartos próximos ao centro';
+  const request=f.api.request.bind(f.api);
+  let fail=true;
+  f.api.request=async(path,options)=>{
+    if(fail&&options?.method==='PUT')throw Error('Falha ao salvar atendimento');
+    return request(path,options);
+  };
+  form.requestSubmit();
+  await waitFor(()=>form.querySelector('[data-save-error]'),'save error on the original form');
+  assert.equal(f.portal.state.trips.length,0);
+  assert.equal(f.portal.state.clients.length,0);
+  fail=false;
+  form.requestSubmit();
+  await waitFor(()=>f.d.querySelector('[data-form="sales-request"]'),'linked quotation form');
+  const quote=f.d.querySelector('[data-form="sales-request"]');
+  const id=f.saved.trips[0].id;
+  assert.equal(f.saved.clients.length,1);
+  assert.equal(f.saved.trips.length,1);
+  assert.equal(f.portal.readRoute()[1],id);
+  assert.equal(quote.elements.trip.value,id);
+  assert.equal(quote.elements.destination.value,'Lisboa');
+  assert.equal(quote.elements.notes.value,'Dois quartos próximos ao centro');
+  assert.equal(quote.querySelector('[value="live"]'),null);
+  for(const [field,value] of Object.entries({origin:'Recife',start:'2028-06-02',end:'2028-06-10',travelers:'4'}))quote.elements[field].value=value;
+  quote.requestSubmit(quote.querySelector('[value="receive"]'));
+  await waitFor(()=>f.d.querySelector('[data-form="sales-receive"]'),'manual offer with the saved request');
+  const receive=f.d.querySelector('[data-form="sales-receive"]');
+  assert.equal(receive.elements.trip.value,id);
+  assert.equal(receive.elements.start.value,'2028-06-02');
+  assert.equal(receive.elements.travelers.value,'4');
+  assert.equal(f.saved.trips[0].sales.request.origin,'Recife');
+  assert.equal(f.saved.quickQuotes?.length||0,0);
+  const reopened=await fixture(t,{pathname:'/cotacao.html',workspace:f.saved});
+  const row=reopened.d.querySelector('.quote-record[data-action="sales-quote"]');
+  assert.equal(row.dataset.id,id);
+  assert.match(row.textContent,/Pedido guardado/);
+  row.click();
+  await waitFor(()=>reopened.d.querySelector('[data-form="sales-request"]'),'reopen stored request');
+  assert.equal(reopened.d.querySelector('[data-form="sales-request"]').elements.origin.value,'Recife');
 });
 
 test('dedicated agency template upload extracts, reviews and reuses actual content',async t=>{
@@ -581,6 +631,25 @@ test('completing an agenda commitment saves its history and removes it from Hoje
   assert.equal(f.saved.events[0].title,event.title);
   assert.equal(f.w.TravelOperations.model({state:f.portal.state}).priorities.some(item=>item.id==='event:'+event.id),false);
   assert.equal(main.textContent.includes(event.title),false,'the completed commitment leaves the priority list');
+});
+
+test('compact navigation keeps secondary tools reachable and restores the active desktop section on resize',async t=>{
+  const media=new EventTarget();
+  media.matches=true;
+  const f=await fixture(t,{pathname:'/agencia.html',menuMedia:media});
+  const dock=f.d.querySelector('#portal-dock');
+  assert.deepEqual([...dock.querySelectorAll('a')].map(link=>link.textContent),['Hoje','Atendimentos','Cotações','Viagens','Mais']);
+  for(const href of ['clientes.html','orcamentos.html','financeiro.html','whatsapp.html']){
+    assert.ok(f.d.querySelector('#portal-main a[href="'+href+'"]'),href);
+  }
+  f.d.querySelector('#portal-main a[href="clientes.html"]').click();
+  assert.equal(f.portal.readRoute()[0],'clientes');
+  assert.equal(dock.querySelector('[aria-current="page"]').textContent,'Mais');
+  media.matches=false;
+  media.dispatchEvent(new Event('change'));
+  assert.equal(dock.querySelector('[aria-current="page"]').getAttribute('href'),'clientes.html');
+  assert.ok(dock.querySelector('[aria-label="Comercial"] a[href="orcamentos.html"]'));
+  assert.equal(f.writes.length,0);
 });
 
 test('existing portal and entity URLs still resolve after the operations navigation change',async t=>{

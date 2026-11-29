@@ -1,0 +1,13 @@
+# Build the unmodified AGPL source. Run prepare.ps1 first.
+services:
+  docuseal:
+    build:
+      context: ./upstream
+    image: travelpro-docuseal-oss:3.3.1
+    ports:
+      - "127.0.0.1:3090:3000"
+    volumes:
+      - docuseal_data:/data/docuseal
+    restart: unless-stopped
+volumes:
+  docuseal_data:

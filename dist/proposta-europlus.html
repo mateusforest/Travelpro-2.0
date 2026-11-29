@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>TravelPro + Europlus — conceito de piloto</title>
+  <meta name="description" content="Proposta de piloto: da cotação Europlus à apresentação da agência e ao próximo contato com o cliente.">
+  <link rel="icon" href="assets/travelpro-favicon-v3.png">
+  <link rel="stylesheet" href="proposta-europlus.css">
+  <script src="proposta-europlus.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#principal">Pular para o conteúdo</a>
+<div class="concept"><span class="concept-dot"></span> CONCEITO PARA APRESENTAÇÃO <span class="concept-divider">/</span> PROPOSTA DE PILOTO EUROPLUS</div>
+<header class="header wrap">
+  <a class="logo" href="#principal" aria-label="TravelPro, início"><span><img src="assets/travelpro-identidade-04.png" width="1774" height="887" alt="TravelPro"></span></a>
+  <nav aria-label="Navegação principal"><a href="#experiencia">A experiência</a><a href="#europlus">Com a Europlus</a></nav>
+  <a class="header-link" href="#piloto">Conhecer o piloto <span aria-hidden="true">↗</span></a>
+</header>
+<main id="principal">
+  <section class="hero wrap" id="experiencia">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="orange-dot"></span> FEITO PARA A AGÊNCIA DE VIAGENS</p>
+      <h1>Sua cotação.<br>Uma proposta<br><em>pronta para vender.</em></h1>
+      <p class="intro">Prepare a apresentação com a sua marca e acompanhe cada cliente até o próximo passo. Com menos montagem e mais tempo para atender.</p>
+      <a class="button" href="#demo">Explore uma viagem <span aria-hidden="true">↗</span></a>
+      <p class="signature">Sua agência. Voando mais rápido.</p>
+      <div class="hero-points"><span>01 <b>Preparar</b></span><span>02 <b>Acompanhar</b></span><span>03 <b>Confirmar</b></span></div>
+    </div>
+    <div class="workspace" id="demo" aria-label="Demonstração conceitual de um atendimento">
+      <div class="workspace-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>ATENDIMENTO / ANA & LUCAS</span><span class="demo-badge">EXEMPLO</span></div>
+      <div class="demo-tabs" role="tablist" aria-label="Etapas do atendimento">
+        <button id="tab-prepare" role="tab" aria-selected="true" aria-controls="panel-prepare" data-tab="prepare">Preparar</button>
+        <button id="tab-follow" role="tab" aria-selected="false" aria-controls="panel-follow" tabindex="-1" data-tab="follow">Acompanhar</button>
+        <button id="tab-confirm" role="tab" aria-selected="false" aria-controls="panel-confirm" tabindex="-1" data-tab="confirm">Confirmar</button>
+      </div>
+      <section id="panel-prepare" class="demo-panel" role="tabpanel" aria-labelledby="tab-prepare" tabindex="0">
+        <div class="source"><span class="mail-icon" aria-hidden="true">↙</span><div><strong>Cotação Europlus recebida</strong><small>Serviços e condições reunidos para conferir.</small></div><button class="text-button" data-dialog="source-dialog">Ver fonte</button></div>
+        <article class="proposal-card">
+          <div class="proposal-cover"><img src="assets/hero-lencois.jpg" width="1920" height="1080" alt="Lagoas azuis entre as dunas dos Lençóis Maranhenses"><div><span>ATELIER VIAGENS</span><h2>Um respiro.<br>Mil paisagens.</h2><p>Lençóis Maranhenses · Ana & Lucas</p></div></div>
+          <div class="proposal-body"><div class="trip-details"><span>2 viajantes</span><span>5 dias</span><span>Fevereiro / 2027</span></div><div class="price-row"><div><small>VALOR TOTAL DA COTAÇÃO</small><strong>R$ 8.640<span>,00</span></strong></div><span class="reviewed"><i aria-hidden="true">✓</i> Revisado pela agência</span></div><div class="validity"><span class="clock-icon" aria-hidden="true">◷</span><span>Validade informada: <b>14 out. · 16h</b></span><small>EXEMPLO</small></div></div>
+        </article>
+        <div class="panel-bottom"><span>Sua marca. Condições preservadas.</span><button class="next-button" data-next="follow">Ver próximo passo <span aria-hidden="true">→</span></button></div>
+      </section>
+      <section id="panel-follow" class="demo-panel follow-panel" role="tabpanel" aria-labelledby="tab-follow" tabindex="0" hidden>
+        <div class="panel-intro"><p class="eyebrow">UM CLIENTE. UM PRÓXIMO PASSO.</p><h2>O momento<br>de retomar a conversa.</h2><p>Prioridade pelo prazo da cotação e pelo retorno combinado.</p></div>
+        <div class="scenario-switch" role="group" aria-label="Explorar validade da cotação"><button aria-pressed="true" data-validity="valid">No prazo</button><button aria-pressed="false" data-validity="expired">Prazo encerrado</button></div>
+        <article class="follow-card"><div class="follow-person"><span class="avatar">AL</span><div><strong>Ana & Lucas</strong><span>Lençóis Maranhenses · Proposta 01</span></div><span id="follow-status" class="status">Retomar hoje</span></div><div class="follow-message" aria-live="polite"><span class="label" id="follow-label">PRÓXIMO CONTATO · 14H</span><p id="follow-message">“Ana, ficou alguma dúvida sobre a viagem? Posso te ajudar a escolher os próximos passos.”</p><small id="follow-note">Sugestão para a agente revisar antes de enviar.</small></div><div class="follow-deadline"><span id="deadline-icon" aria-hidden="true">◷</span><p id="deadline-text">Cotação válida até 14 out., às 16h. Confirme tarifa e disponibilidade antes de reservar.</p></div></article>
+        <div class="panel-bottom"><span>O prazo vem da cotação original.</span><button class="next-button" data-next="confirm">Ver confirmação <span aria-hidden="true">→</span></button></div>
+      </section>
+      <section id="panel-confirm" class="demo-panel confirm-panel" role="tabpanel" aria-labelledby="tab-confirm" tabindex="0" hidden>
+        <div class="panel-intro"><p class="eyebrow">CADA CONFIRMAÇÃO NO SEU LUGAR.</p><h2>O interesse vira<br>o próximo passo.</h2><p>A agência confere a cotação e conduz a reserva na Europlus.</p></div>
+        <ol class="confirmation-list"><li class="done"><span aria-hidden="true">✓</span><div><strong>Cliente demonstrou interesse</strong><small>Retorno registrado no atendimento.</small></div></li><li class="current"><span aria-hidden="true">02</span><div><strong>Conferir e iniciar a reserva</strong><small>Tarifa e disponibilidade confirmadas na Europlus.</small></div></li><li><span aria-hidden="true">03</span><div><strong>Enviar o link da Europlus</strong><small>O viajante preenche os dados e paga no ambiente da operadora.</small></div></li><li><span aria-hidden="true">04</span><div><strong>Acompanhar a confirmação</strong><small>Pagamento e emissão conferidos com a Europlus.</small></div></li></ol>
+        <div class="operator-note"><img src="assets/europlus-logo.png" width="2328" height="477" alt="Europlus"><p>O pagamento continua na operadora.<br>O atendimento acompanha a viagem.</p></div>
+        <div class="panel-bottom"><span>Fluxo proposto. Nenhuma reserva é criada.</span><button class="next-button" data-next="prepare">Voltar à proposta <span aria-hidden="true">↺</span></button></div>
+      </section>
+      <p class="demo-footnote">Dados fictícios · Demonstração do fluxo proposto</p>
+      <noscript><p class="no-script">A cotação prepara a proposta; a agência acompanha o retorno e confirma reserva e pagamento na Europlus.</p></noscript>
+    </div>
+  </section>
+  <section class="benefits wrap" aria-label="O que muda no trabalho">
+    <article><span class="number">01 / MENOS MONTAGEM</span><h2>A informação<br>entra uma vez.</h2><p>A cotação dá origem à proposta, ao histórico e aos próximos passos.</p></article>
+    <article><span class="number">02 / MAIS CONTEXTO</span><h2>O prazo fica<br>à vista.</h2><p>Saiba quando retomar a conversa e quando reconfirmar as condições.</p></article>
+    <article><span class="number">03 / SEU PADRÃO</span><h2>O cuidado<br>continua seu.</h2><p>Modelos da agência, informações conferidas e revisão antes do envio.</p></article>
+  </section>
+  <section class="partner" id="europlus">
+    <div class="wrap">
+      <div class="partner-top"><p class="eyebrow">UMA PROPOSTA PARA AS AGÊNCIAS EUROPLUS</p><img src="assets/europlus-logo.png" width="2328" height="477" alt="Europlus"></div>
+      <div class="partner-heading"><h2>A força da operadora.<br><em>O ritmo da sua agência.</em></h2><p>Da cotação à comissão, cada etapa com o contexto que a agência precisa para seguir.</p></div>
+      <div class="partner-flow">
+        <article><span class="flow-number">01</span><span class="owner">EUROPLUS</span><h3>Cotar e reservar.</h3><p>Produtos, condições e pagamento no ambiente que a agência já utiliza.</p></article><span class="flow-arrow" aria-hidden="true">→</span>
+        <article><span class="flow-number orange">02</span><span class="owner">TRAVELPRO</span><h3>Apresentar e acompanhar.</h3><p>A marca da agência na proposta. Cliente, prazo e próximo contato juntos.</p></article><span class="flow-arrow" aria-hidden="true">→</span>
+        <article><span class="flow-number green">03</span><span class="owner">FINANCEIRO DA AGÊNCIA</span><h3>Conferir a comissão.</h3><p>Compare o valor esperado com o que entrou no banco, usando Open Finance.</p></article>
+      </div>
+      <div class="finance-note"><span class="finance-symbol" aria-hidden="true">↗</span><p><strong>Viajante paga à Europlus. Agência acompanha sua comissão.</strong><span>O financeiro do TravelPro reúne contas, previsões e conferência dos movimentos bancários.</span></p><span class="outline-tag">PROPOSTA DE EVOLUÇÃO</span></div>
+      <p class="partner-disclaimer">Conceito de parceria para avaliação. Integrações Europlus e Open Finance dependem de implementação e validação.</p>
+    </div>
+  </section>
+  <section class="pilot wrap" id="piloto">
+    <div><p class="eyebrow">COMEÇAR COM O TRABALHO REAL.</p><h2>Uma cotação.<br>Uma agência.<br><em>Um ganho para medir.</em></h2></div>
+    <div class="pilot-copy"><p>O piloto começa com o modelo que a agência já entrega. Medimos o tempo de preparação, a qualidade da proposta e o acompanhamento de cada cliente.</p><button class="button" data-dialog="pilot-dialog">Ver o primeiro piloto <span aria-hidden="true">↗</span></button><span class="pilot-note">Preparar melhor. Responder a tempo. Aprender com as vendas.</span></div>
+  </section>
+</main>
+<footer class="footer wrap"><span class="footer-brand">travelpro</span><span>Sua agência. Voando mais rápido.</span><a href="proposta-02.html">Ver proposta anterior ↗</a></footer>
+<dialog id="source-dialog" aria-labelledby="source-title"><div class="dialog-top"><p class="eyebrow">FONTE DO EXEMPLO</p><button class="close-button" data-close aria-label="Fechar cotação">×</button></div><h2 id="source-title">O que veio<br>da cotação.</h2><p class="dialog-intro">Exemplo fictício para demonstrar a conferência. Não é uma oferta da Europlus.</p><dl><div><dt>Destino</dt><dd>Lençóis Maranhenses</dd></div><div><dt>Viajantes e período</dt><dd>2 adultos · 5 dias · fevereiro de 2027</dd></div><div><dt>Serviços apresentados</dt><dd>Hospedagem, traslados e passeios descritos na proposta.</dd></div><div><dt>Preço final</dt><dd>R$ 8.640,00 no total</dd></div><div><dt>Validade do exemplo</dt><dd>14/10/2026, às 16h · horário de Brasília</dd></div></dl><p class="dialog-note">Na operação, serviços, condições e prazo precisam ser conferidos no documento original. Comissão e valores internos ficam fora da apresentação ao viajante.</p><button class="button" data-close>Voltar à apresentação <span aria-hidden="true">↗</span></button></dialog>
+<dialog id="pilot-dialog" aria-labelledby="pilot-title"><div class="dialog-top"><p class="eyebrow">PROPOSTA DO PILOTO</p><button class="close-button" data-close aria-label="Fechar piloto">×</button></div><h2 id="pilot-title">Provar no dia a dia.</h2><ol class="pilot-steps"><li><strong>Usar cinco cotações reais.</strong><span>Comparar com as apresentações já preparadas pela agência, com dados pessoais removidos.</span></li><li><strong>Medir o trabalho inteiro.</strong><span>Da entrada da cotação à revisão e ao PDF final. Preço e condições precisam permanecer corretos.</span></li><li><strong>Acompanhar as oportunidades.</strong><span>Registrar retorno, próxima ação e resultado da venda.</span></li></ol><p class="dialog-note">O fluxo de propostas vem primeiro. Integração bancária e migração do financeiro avançam com conferência de histórico, saldos e compromissos.</p><button class="button" data-close>Entendi o piloto <span aria-hidden="true">✓</span></button></dialog>
+</body>
+</html>

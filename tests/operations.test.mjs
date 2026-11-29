@@ -30,7 +30,7 @@ test('real operational indicators exclude closed trips and approved proposals wi
   assert.deepEqual(Array.from(model.departures, item => item.id), ['confirmed']);
   assert.ok(!model.departures.some(item => item.id === 'quoting' || item.id === 'draft'));
   const html = operations.today(ctx(state));
-  assert.match(html, /Datas cadastradas/);
+  assert.match(html, /<time datetime="2026-09-28"/);
   assert.doesNotMatch(html, /Pagamento confirmado|Comissão recebida/);
 });
 
@@ -180,8 +180,8 @@ test('model and every render function leave persisted state unchanged and cap ov
   operations.inboxResults(ctx(state), 'lisboa', 'all'); operations.clientResults(ctx(state), 'agata');
   assert.equal(JSON.stringify(state), before);
   const html = operations.today(ctx(state));
-  assert.equal((html.match(/Datas cadastradas/g) || []).length, 1);
-  assert.match(html, /6 de 12 itens/);
+  assert.equal((html.match(/class="desk-departure"/g) || []).length, 4);
+  assert.match(html, /data-action="notifications">Ver todas as 12 prioridades/);
 });
 test('calendar combines appointments with departure, travel period and return without creating events',()=>{
   const state=base();state.trips=[trip('confirmed','Confirmada',{start:'2026-10-01',end:'2026-10-03'}),trip('pending','Novo pedido',{start:'2026-10-01',end:'2026-10-03'}),trip('canceled','Cancelada',{start:'2026-10-01',end:'2026-10-03'})];

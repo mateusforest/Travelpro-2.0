@@ -36,11 +36,11 @@
       <article class="conn-channel-card">
         <div class="conn-channel-main">
           <div class="conn-card-heading"><span class="conn-icon" aria-hidden="true">${icon(ctx, 'mail')}</span><h3>WhatsApp Business</h3></div>
-          <p>Centralize o atendimento aos clientes. O COS pode preparar respostas para sua equipe revisar antes de enviar.</p>
+          <p>Centralize o atendimento aos clientes. O agente pode preparar respostas para sua equipe revisar antes de enviar.</p>
           ${configured('whatsapp') ? tag('Configuração registrada · não verificada', 'review') : tag('Ainda não ativado')}
-          <p class="conn-detail">${configured('whatsapp') ? 'Recebimento e envio de mensagens dependem da validação do canal pela equipe TravelPro.' : 'A equipe TravelPro orienta a ativação do número de atendimento da agência.'}</p>
+          <p class="conn-detail">${configured('whatsapp') ? 'Recebimento e envio de mensagens dependem da validação do canal pela equipe TravelPro.' : 'Conecte um número pessoal ou Business por QR Code e acompanhe seu estado de conexão.'}</p>
         </div>
-        <div class="conn-channel-actions"><button class="conn-button" type="button" data-action="connection-whatsapp-setup">${ctx.businessPhone ? 'Número: '+escape(ctx.businessPhone) : 'Preparar meu número'}</button><button class="conn-button" type="button" data-action="connection-whatsapp-info">Como funciona</button><a class="conn-link" href="#whatsapp">Abrir conversas ${icon(ctx, 'arrow')}</a></div>
+        <div class="conn-channel-actions"><button class="conn-button" type="button" data-action="connection-whatsapp-setup">Conectar por QR Code</button><button class="conn-button" type="button" data-action="connection-whatsapp-info">Como funciona</button><a class="conn-link" href="#whatsapp">Abrir conversas ${icon(ctx, 'arrow')}</a></div>
         <div class="conn-internal-note"><strong>Conversar com o COS pelo WhatsApp</strong><p>Será um canal interno da equipe, separado das conversas com clientes. Está planejado e não é ativado nesta tela.</p></div>
       </article>
     </section>`;
@@ -48,7 +48,7 @@
     const planned = `<section class="conn-section" aria-labelledby="conn-planned-title">
       <div class="conn-section-heading"><h2 id="conn-planned-title">Próximas conexões</h2></div>
       <div class="conn-planned-grid">
-        <article class="conn-small-card"><div class="conn-small-heading"><h3>Assinatura eletrônica</h3>${tag('Clicksign · integração em preparação')}</div><p>Documentos com signatários, acompanhamento e arquivo final vinculado ao cliente e à viagem.</p><button class="conn-button" data-action="connection-signature-info">Ver preparação</button></article>
+        <article class="conn-small-card"><div class="conn-small-heading"><h3>Assinatura eletrônica</h3>${tag('DocuSeal · código aberto')}</div><p>Prepare os signatários aqui e continue no painel DocuSeal da sua agência. Envio e acompanhamento no painel próprio.</p><button class="conn-button" data-action="connection-signature-info">Abrir assinaturas</button></article>
         <article class="conn-small-card"><div class="conn-small-heading"><h3>Open Finance</h3>${tag('Pluggy · integração em preparação')}</div><p>Leitura de contas e extratos com autorização do responsável. Preparação para conciliar preservando o histórico do Granatum.</p><button class="conn-button" data-action="connection-openfinance-info">Ver preparação</button></article>
       </div>
     </section>`;

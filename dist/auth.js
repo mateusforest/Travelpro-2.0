@@ -46,8 +46,8 @@
     signupStep = index;
     document.querySelectorAll('.auth-step').forEach((step, i) => { step.hidden = i !== index; step.classList.toggle('is-entering', i === index); });
     document.querySelectorAll('.auth-stepper > span').forEach((step, i) => { step.classList.toggle('is-current', i === index); step.classList.toggle('is-done', i < index); if (i === index) step.setAttribute('aria-current','step'); else step.removeAttribute('aria-current'); });
-    document.querySelector('#signup-title').textContent = index ? 'Seu espaço, seu acesso.' : 'Sua agência começa aqui.';
-    document.querySelector('#signup-subtitle').textContent = index ? 'Defina uma senha para o seu perfil.' : 'Comece com os dados da sua agência. É rápido.';
+    document.querySelector('#signup-title').textContent = index ? 'Crie sua senha' : 'Criar conta';
+    document.querySelector('#signup-subtitle').textContent = index ? 'Defina a senha para acessar sua agência.' : 'Informe seus dados e os da agência.';
     document.querySelectorAll('.auth-step')[index].querySelector('input')?.focus();
   }
   async function finish(form) {

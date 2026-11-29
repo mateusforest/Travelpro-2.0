@@ -1,0 +1,12 @@
+// Visual study using the supplied Europlus quote. No reservation or validity is invented.
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {proposalPDF} from '../backend/proposal-pdf.mjs';
+export const state={agency:'JT Consultoria de Viagem',clients:[{id:'demo',name:'vocês'}]};
+export const b={id:'visual-study',name:'Porto de Galinhas · estudo visual',client:'demo',destination:'Porto de Galinhas',start:'2027-03-05',end:'2027-03-11',travelers:2,validUntil:'',discount:0,sourceReference:'1435370 · emitida em 29/09/2026',items:[{name:'Pacote para 2 adultos, com taxas',qty:1,unit:17190.08}],inclusions:[],notes:'Estudo visual com os dados do orçamento recebido. Reserva não efetuada.\nConferir o traslado antes do envio: os rótulos de ida e volta do documento original divergem da descrição dos percursos.\nValores sujeitos à disponibilidade e às condições da operadora. Configuração de camas garantida apenas quando prevista na tarifa.',badge:'6 noites · All Inclusive',introduction:'Dias de descanso à beira-mar, com hospedagem, voos e traslados reunidos em uma só proposta.',brand:{primary:'#244638',secondary:'#c99b63',logo:''},details:{price:{products:16922.18,fees:267.90,taxes:0},services:[
+{kind:'stay',title:'Enotel Porto de Galinhas',lines:['05 a 11 de março de 2027 · 6 noites · 2 adultos','Quarto de Luxo · All Inclusive']},
+{kind:'flight',title:'Porto Alegre → Recife',lines:['IDA · 05/03/2027 · Azul 4151 · Econômica','07:40 POA → 11:45 REC · duração: 4h05','Por adulto: 1 item pessoal + 1 bagagem de mão. Sem bagagem despachada.']},
+{kind:'flight',title:'Recife → Porto Alegre',lines:['VOLTA · 11/03/2027 · Azul 4150 · Econômica','17:20 REC → 21:50 POA · duração: 4h30','Por adulto: 1 item pessoal + 1 bagagem de mão. Sem bagagem despachada.']},
+{kind:'transfer',title:'Aeroporto e hotel · ida e volta',lines:['Traslado regular compartilhado · MARTUR · atendimento em português.','REC ↔ Porto de Galinhas. Percursos a conferir pela divergência no orçamento original.','Espera de até 50 minutos na chegada. Saída para o aeroporto entre 4 e 5 horas antes do voo.','1 mala por pessoa. Serviço não atende hotéis em Serrambi.']}
+],paymentTerms:['À vista: desconto de 4%, conforme as condições da operadora. Não aplicado ao total acima.','Cartão: até 10 parcelas sem juros, com parcela mínima de R$ 100,00.','Financiamento bancário: até 10 parcelas, sujeito à análise de crédito.']}};
+mkdirSync('output/pdf',{recursive:true});
+writeFileSync('output/pdf/modelo-proposta-travelpro.pdf',await proposalPDF(state,b));
