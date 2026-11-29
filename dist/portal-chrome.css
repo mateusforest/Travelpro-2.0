@@ -1,22 +1,70 @@
-/* Shared portal skin: orange navigation, porcelain surfaces and restrained depth. */
-:root{--bg:#eff0f2;--ink:#202733;--muted:#657080;--line:#dce0e5;--orange:#ca470f;--portal-surface:#eff0f2;--portal-raised:5px 7px 18px #2632470b,-3px -3px 12px #ffffffa6;--portal-inset:inset 2px 2px 5px #2632470b,inset -2px -2px 5px #fff;--portal-sidebar:218px;--portal-header:78px}
-body{color:var(--ink);background:radial-gradient(ellipse at 96% 5%,#ffe7d62e,transparent 38%),var(--portal-surface)}
-.portal-header{height:var(--portal-header);padding:0 26px;gap:22px;background:linear-gradient(115deg,#30353c,#262b32);border-bottom:1px solid #ffffff16;box-shadow:0 3px 14px #151f2c0a;z-index:40;color:#edf0f5}
-.portal-header a.travelpro-brand{width:174px;height:58px;mix-blend-mode:normal;overflow:hidden;flex-shrink:0}
-.portal-header a.travelpro-brand>img{position:static;width:100%;height:100%;object-fit:contain;filter:none;mix-blend-mode:normal}
-.portal-header .header-divider{height:25px;background:#ffffff29;margin:0}.portal-header #breadcrumbs{color:#bfc7d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}.portal-header #breadcrumbs .current{color:#f3f5f8}
-.header-end{gap:12px;margin-left:0}.portal-header .agency-link{display:none}.portal-header .icon-button{color:#e5e9ef;background:transparent;box-shadow:none}.portal-header .avatar{background:#ffffff12;color:white;border:1px solid #ffffff22;width:36px;height:36px}
-#market-tools{display:flex;align-items:center;gap:17px;margin-left:auto;flex-shrink:0;font-variant-numeric:tabular-nums}
-.market-rates,.market-clocks{display:flex;gap:16px;align-items:center}.market-rates>div,.market-clocks>div{display:grid;gap:3px}.market-rates small,.market-clocks small{font-size:10px;color:#c3cbd7;line-height:1.3}.market-rates strong,.market-clocks time{font-size:12px;font-weight:550;color:#f9fafb;white-space:nowrap}.market-clocks{border-left:1px solid #ffffff22;padding-left:17px}.market-note{font-size:9px;max-width:44px;line-height:1.5;color:#b5bfcb}.market-calculator{display:grid;place-items:center;width:36px;height:36px;border:1px solid #ffffff29;border-radius:11px;background:linear-gradient(145deg,#ffffff18,#ffffff08);color:#ffc5a2;box-shadow:2px 3px 6px #0002;cursor:pointer}.market-calculator svg{width:19px;height:19px}.market-calculator:hover{background:#ffffff26}
-#dock-area{width:var(--portal-sidebar);top:var(--portal-header);padding:25px 0 20px 17px;border:0;border-radius:0 0 32px 0;background:radial-gradient(ellipse at 0 0,#ff9a393b,transparent 40%),linear-gradient(170deg,#c4470b 2%,#b83e0b 34%,#773117 74%,#45291f);box-shadow:5px 2px 18px #7130110e}
-#portal-dock{padding:0;gap:8px;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
-#portal-dock a{position:relative;min-height:47px;border:1px solid #ffffff12;padding:12px 15px;margin-right:15px;gap:13px;background:linear-gradient(135deg,#ffffff0d,#00000005);border-radius:24px;color:#fff;font-size:12px;isolation:isolate;flex-shrink:0;box-shadow:1px 2px 4px #43170012,inset 0 1px 0 #ffffff08;transition:box-shadow .18s ease,background .18s ease,transform .18s ease}
-#portal-dock a svg{width:19px;height:19px;stroke-width:1.6;flex-shrink:0}
-@media(hover:hover){#portal-dock a:hover{color:white;background:linear-gradient(135deg,#ffffff16,#ffffff06);box-shadow:4px 5px 10px #43170035,-2px -2px 6px #ffcc8b1f;transform:translateY(-1px)}}
-#portal-dock a:active,#portal-dock a[aria-current=page],#portal-dock a[aria-current=page]:hover{margin-right:15px;border:1px solid #ffffff19;border-radius:24px;background:linear-gradient(145deg,#00000016,#ffffff06);color:white;font-weight:650;box-shadow:inset 4px 4px 9px #40160055,inset -3px -3px 7px #ffb77a26;transform:none}
-#portal-dock a[aria-current=page] svg{color:#fff}
-#portal-dock a[aria-current=page]::before,#portal-dock a[aria-current=page]::after{display:none}
-.portal-footnote{margin:35px 20px 0 2px;margin-top:auto;padding:22px 5px 18px;border-color:#ffffff30;color:#ffdfd0;gap:8px}.portal-footnote #agency-name-label{color:white}.portal-footnote a{color:#fff0e7}
+/* Shared workspace and navigation */
+:root {
+  --ink: #223c34;
+  --muted: #576c63;
+  --line: #dce4df;
+  --orange: #b8491c;
+  --bg: #f6f8f5;
+  --portal-surface: var(--bg);
+  --portal-raised: 0 2px 6px #223c3406;
+  --portal-inset: none;
+  --portal-sidebar: 216px;
+  --portal-header: 66px;
+}
+body { color:var(--ink); background:var(--bg); }
+.portal-header {
+  height:var(--portal-header); padding:0 26px; gap:20px;
+  background:#fff; border-bottom:1px solid var(--line); box-shadow:none; z-index:40; color:var(--ink);
+}
+.portal-header a.travelpro-brand { width:146px; height:49px; mix-blend-mode:normal; flex-shrink:0; }
+.portal-header a.travelpro-brand > img {
+  position:static; width:100%; height:100%; object-fit:contain; mix-blend-mode:normal;
+  filter:none;
+}
+.portal-header .header-divider { height:22px; margin:0; background:var(--line); }
+.portal-header #breadcrumbs { display:flex; min-width:0; flex-wrap:nowrap; overflow:hidden; white-space:nowrap; color:var(--muted); }
+.portal-header #breadcrumbs a { color:var(--muted); }
+.portal-header #breadcrumbs .current { color:var(--ink); overflow:hidden; text-overflow:ellipsis; }
+.header-end { gap:8px; margin-left:0; }
+.portal-header .agency-link { display:none; }
+#market-tools { margin-left:auto; flex-shrink:0; }
+.market-calculator, .portal-header .icon-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px;
+  background:transparent; box-shadow:none; color:var(--ink); border:0; border-radius:7px;
+}
+.market-calculator { padding:0 12px; cursor:pointer; font-size:12px; font-weight:550; }
+.market-calculator svg { width:17px; height:17px; }
+.market-calculator:hover, .portal-header .icon-button:hover { background:#f0f4f0; }
+.market-rates, .market-clocks {
+  display:flex; gap:26px; padding:14px 0; color:var(--ink); font-variant-numeric:tabular-nums;
+}
+.market-rates { margin:6px 0 18px; border-bottom:1px solid var(--line); }
+.market-clocks-title { margin:24px 0 0; font-size:14px; }
+.market-rates > div, .market-clocks > div { display:grid; gap:5px; }
+.market-rates small, .market-clocks small { font-size:11px; color:var(--muted); }
+.market-rates strong, .market-clocks time { font-size:15px; font-weight:600; }
+#dock-area {
+  top:var(--portal-header); width:var(--portal-sidebar); padding:18px 14px;
+  border:0; border-right:1px solid var(--line); border-radius:0; background:#fff; box-shadow:none;
+}
+#portal-dock { padding:0; gap:4px; overflow-y:auto; scrollbar-width:thin; }
+.nav-group { display:grid; gap:2px; }
+.nav-group-label { padding:17px 12px 7px; font-size:11px; font-weight:650; color:var(--muted); }
+#portal-dock a {
+  display:flex; align-items:center; gap:12px; min-height:41px; flex-shrink:0; margin:0;
+  padding:9px 12px; border:0; border-radius:7px; color:#45594e; font-size:13px;
+  background:transparent; box-shadow:none; font-weight:500;
+}
+#portal-dock a svg { width:18px; height:18px; stroke-width:1.65; flex-shrink:0; }
+#portal-dock > a:last-child { margin-top:13px; }
+#portal-dock a:hover { background:#f3f6f2; color:var(--ink); }
+#portal-dock a[aria-current=page] { background:#e8efe7; color:var(--ink); font-weight:700; }
+#portal-dock a[aria-current=page]::before, #portal-dock a[aria-current=page]::after { display:none; }
+.portal-footnote { margin:auto 0 0; padding:18px 10px 0; border-color:var(--line); gap:6px; color:var(--muted); }
+.portal-footnote #agency-name-label { color:var(--ink); }
+.portal-footnote > span:nth-child(2) { display:none; }
+.portal-footnote a { color:var(--muted); }
+
 .backend-bar{margin-left:var(--portal-sidebar)!important;background:transparent!important;border-bottom:0;padding:10px 34px!important}.backend-bar #backend-status,.backend-bar button{color:#637083}
 #portal-main.workspace-main{max-width:none;margin:0 0 0 var(--portal-sidebar);padding:26px 34px 24px;min-height:calc(100svh - 200px)}
 .workspace-main .page-title,.ops-page .ops-heading h1{color:#202733;letter-spacing:-.045em}.workspace-main .page-subtitle{color:#647082}
@@ -35,13 +83,45 @@ body{color:var(--ink);background:radial-gradient(ellipse at 96% 5%,#ffe7d62e,tra
 .ops-kpis{gap:18px;margin-bottom:24px}.ops-kpi{padding:20px 23px}.ops-kpi>strong{font-size:32px}.ops-row{border-color:#dfe3e980}.ops-row:hover{background:#fff8f1}.ops-row-icon{background:linear-gradient(145deg,#fff,#edf0f3);color:#5c6878;border:1px solid #fff;box-shadow:2px 3px 6px #2534490a}.ops-section-heading h2{font-size:17px}.ops-grid{gap:22px}
 .assistant-launcher{left:auto;right:25px;bottom:20px;width:auto;border-radius:25px;background:linear-gradient(140deg,#fff,#eff1f4);border:1px solid #fff;box-shadow:3px 5px 14px #27334413;color:#273344;padding:13px 19px}.assistant-launcher>span{color:#ca470f}.assistant-launcher[aria-expanded=true]{background:#fff1e7;border-color:#f2b48e}
 #assistant-panel{top:calc(var(--portal-header) + 12px);background:#f8f9fb;border-color:#fff;box-shadow:0 18px 60px #28334429}#assistant-panel .send-button{background:#bb400a}
-.portal-partners{margin:0 230px 0 var(--portal-sidebar);padding:24px 34px 30px;display:flex;align-items:center;gap:20px;color:#657183;font-size:10px;min-height:78px}.portal-partners>span{display:flex;align-items:center;gap:6px}.portal-partners>span+span{padding-left:20px;border-left:1px solid #cfd6de}.portal-partners b{font-weight:550}.portal-partners img{object-fit:contain;flex-shrink:0}.portal-partners>span:first-child img{width:30px;height:30px;margin-right:5px}
+
 dialog{background:#f7f8fa;border:1px solid #fff;box-shadow:0 22px 80px #1b273940}dialog::backdrop{background:#18212e70;backdrop-filter:blur(5px)}
 #exchange-dialog{width:520px;max-width:calc(100vw - 28px);max-height:88svh;padding:28px;border-radius:22px;color:#243040;overflow:auto}#exchange-dialog:not([open]){display:none}.exchange-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.exchange-heading h2{font-size:23px;margin:7px 0 0;letter-spacing:-.04em}.exchange-heading .eyebrow{font-size:9px;color:#99552e;letter-spacing:1.4px}.exchange-heading .icon-button{flex-shrink:0}.exchange-intro{font-size:13px;color:#687487;margin:14px 0 25px}.fx-amount-label,.fx-currencies label,.clock-preferences label{font-size:12px;font-weight:550;display:grid;gap:8px;color:#526071}#fx-amount{width:100%;font-size:24px;padding:13px 16px;margin-top:8px;min-height:58px}#exchange-dialog input[aria-invalid=true]{border-color:#a33024}.fx-error{min-height:16px;color:#a33024;font-size:11px;margin:5px 0 10px}.fx-currencies{display:grid;grid-template-columns:1fr 40px 1fr;align-items:end;gap:10px}.fx-currencies select,.clock-preferences select{width:100%;padding:12px 10px;font-size:13px;min-height:44px}.fx-currencies .icon-button{margin-bottom:4px;color:#a44016}.fx-result-card{margin:24px 0 16px;border:1px solid #fff;border-radius:17px;padding:22px;background:linear-gradient(135deg,#fff2e6,#fffaf6);box-shadow:var(--portal-raised);display:grid;gap:9px}.fx-result-card>span{color:#8c5033;font-size:12px}#fx-result{font-size:32px;font-weight:600;letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}#fx-equation{font-size:12px;color:#6d645f}#fx-source,.fx-disclaimer{font-size:11px;line-height:1.7;color:#657083;margin:10px 0}.fx-disclaimer{margin-bottom:18px}#fx-refresh{font-size:12px}.clock-preferences{border-top:1px solid #dde2e7;padding-top:18px;margin-top:24px;font-size:12px}.clock-preferences summary{cursor:pointer;font-weight:550}.clock-preferences p{font-size:11px;color:#697588;line-height:1.6;margin:14px 0}.clock-preferences>div{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-:where(button,a,input,textarea,select):focus-visible{outline:3px solid #cf611f;outline-offset:3px}#portal-dock a:focus-visible{outline-color:white;outline-offset:-4px}.portal-header :focus-visible{outline-color:#ffbd85}
-@media(max-width:1300px){.portal-header #breadcrumbs,.portal-header .header-divider{display:none}.portal-header{gap:16px}.market-rates,.market-clocks{gap:12px}#market-tools{gap:12px}.market-clocks{padding-left:12px}.market-note{display:none}}
-@media(max-width:1000px) and (min-width:761px){:root{--portal-sidebar:184px;--portal-header:112px}.portal-header{height:112px;flex-wrap:wrap;align-content:center;row-gap:8px}.portal-header a.travelpro-brand{height:40px;width:140px}.header-end{margin-left:auto}#market-tools{order:3;width:100%;justify-content:flex-end;height:42px}.market-rates{margin-right:auto}#portal-main.workspace-main{padding:25px 24px}#portal-dock a{font-size:11px;padding-left:12px;gap:9px}.workflow-steps small{display:none}.portal-partners{padding-inline:24px;gap:12px}.portal-partners>span+span{padding-left:12px}.portal-partners>span{flex-wrap:wrap}.portal-partners img{display:none}.ops-grid{grid-template-columns:1fr}}
-@media(max-width:760px){:root{--portal-sidebar:0px;--portal-header:124px}.portal-header{height:124px;flex-wrap:wrap;align-content:center;padding:8px 16px;row-gap:10px;column-gap:12px}.portal-header a.travelpro-brand{height:38px;width:139px}.header-end{margin-left:auto;gap:9px}#market-tools{order:3;width:100%;height:46px;margin-left:0;justify-content:space-between;gap:8px}.market-rates,.market-clocks{gap:9px}.market-clocks{padding-left:9px}.market-rates small,.market-clocks small{font-size:8px}.market-rates strong,.market-clocks time{font-size:10px}.market-calculator{width:31px;height:32px;flex-shrink:0}.backend-bar{padding:8px 18px!important}#portal-main.workspace-main{margin:0;padding:24px 18px 18px;min-height:calc(100svh - 340px)}#dock-area{width:auto;top:auto;bottom:0;left:0;right:0;border-radius:17px 17px 0 0;padding:0 8px max(5px,env(safe-area-inset-bottom));background:linear-gradient(110deg,#b9410e,#793219);z-index:40}#portal-dock{flex-direction:row;gap:4px;overflow-x:auto;padding:9px 0 6px}#portal-dock a{flex:1 0 63px;margin:0;padding:7px 5px;border-radius:10px;font-size:9px;gap:6px;min-height:48px;flex-direction:column}#portal-dock a[aria-current=page]{border-radius:10px;margin:0}#portal-dock a[aria-current=page]::before,#portal-dock a[aria-current=page]::after{display:none}.portal-footnote{display:none}.workflow-overview{padding:17px 14px}.workflow-steps{display:flex;gap:0;padding-bottom:8px}.workflow-steps li{flex:0 0 125px}.workflow-steps button{padding:0 7px;min-height:110px}.workflow-steps small{font-size:10px}.workflow-orb{width:44px;height:44px}.workflow-steps li:not(:last-child)::after{top:22px}.ops-kpis{gap:10px}.ops-kpi{padding:17px}.ops-kpi>strong{font-size:29px}.portal-partners{margin:0;padding:20px 18px 155px;gap:14px;flex-wrap:wrap;font-size:9px}.portal-partners>span+span{padding-left:14px}.assistant-launcher{bottom:88px;right:17px;font-size:11px;padding:11px 15px}#assistant-panel{top:134px;bottom:87px}#exchange-dialog{padding:22px}.fx-currencies{grid-template-columns:1fr 30px 1fr;gap:6px}.fx-currencies select{font-size:12px}.ops-grid{gap:18px}}
+:where(button,a,input,textarea,select):focus-visible { outline:3px solid #a6481f; outline-offset:3px; }
+#portal-dock a:focus-visible { outline:2px solid #a6481f; outline-offset:-3px; }
+.portal-header :focus-visible { outline-color:#a6481f; }
+@media(max-width:1000px) and (min-width:761px) {
+  :root{--portal-sidebar:184px}
+  #portal-main.workspace-main{padding:25px 24px 78px}
+  .workflow-steps small{display:none}
+  .ops-grid{grid-template-columns:1fr}
+}
+@media(max-width:760px) {
+  :root { --portal-sidebar:0px; --portal-header:60px; }
+  .portal-header { padding:0 15px; gap:6px; }
+  .portal-header a.travelpro-brand { width:111px; height:40px; }
+  .portal-header #breadcrumbs, .portal-header .header-divider, .market-calculator span { display:none; }
+  .market-calculator, .portal-header .icon-button { width:40px; padding:0; }
+  .header-end { gap:4px; }
+  #dock-area {
+    width:auto; top:auto; bottom:0; left:0; right:0; padding:0 4px env(safe-area-inset-bottom);
+    border:0; border-top:1px solid var(--line); z-index:40;
+  }
+  #portal-dock { display:flex; flex-direction:row; gap:2px; padding:5px 0; }
+  #portal-dock .nav-group { display:contents; }
+  #portal-dock .nav-group-label { display:none; }
+  #portal-dock a, #portal-dock > a:last-child {
+    flex:1 1 0; justify-content:center; flex-direction:column; gap:4px; min-width:0;
+    min-height:48px; margin:0; padding:5px 0; font-size:clamp(8.5px,2.4vw,11px); white-space:nowrap;
+  }
+  .portal-footnote { display:none; }
+  .backend-bar { padding:8px 18px!important; }
+  #portal-main.workspace-main { margin:0; padding:24px 18px calc(140px + env(safe-area-inset-bottom)); min-height:calc(100svh - 100px); }
+  .workflow-overview{padding:17px 14px}.workflow-steps{display:flex;gap:0;padding-bottom:8px}.workflow-steps li{flex:0 0 125px}.workflow-steps button{padding:0 7px;min-height:110px}.workflow-steps small{font-size:10px}.workflow-orb{width:44px;height:44px}.workflow-steps li:not(:last-child)::after{top:22px}.ops-kpis{gap:10px}.ops-kpi{padding:17px}.ops-kpi>strong{font-size:29px}
+  .assistant-launcher { bottom:calc(72px + env(safe-area-inset-bottom)); right:16px; font-size:11px; padding:11px 15px; }
+  #assistant-panel { top:calc(var(--portal-header) + 8px); bottom:calc(70px + env(safe-area-inset-bottom)); }
+  #exchange-dialog{padding:22px}.fx-currencies{grid-template-columns:1fr 30px 1fr;gap:6px}.fx-currencies select{font-size:12px}.ops-grid{gap:18px}
+}
+
 /* Atendimento: one contextual action, followed by supporting records. */
 .attendance-detail .attendance-back{margin-bottom:18px;color:#596677}
 .attendance-detail .page-top{margin-bottom:22px;gap:20px}.attendance-detail .page-title{font-size:clamp(25px,2.4vw,34px)}
@@ -70,18 +150,6 @@ dialog{background:#f7f8fa;border:1px solid #fff;box-shadow:0 22px 80px #1b273940
 @media(max-width:760px){.workspace-main .attendance-guidance{padding:22px 20px}.attendance-guidance h2{font-size:21px}.attendance-guidance-actions{width:100%}.attendance-guidance-actions button{width:100%}.attendance-guidance ol{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}.attendance-guidance li{flex:0 0 auto}.attendance-detail .attendance-meta{font-size:11px;gap:12px}.attendance-detail .attendance-tabs{gap:20px}.attendance-detail .attendance-tabs button{font-size:12px}.attendance-detail .page-actions .outline-button{font-size:12px;min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.workflow-steps button{transition:none}}
 
-/* Quiet local date and matching circular partner seals. */
-.header-location{display:flex;align-items:center;gap:15px;min-width:0}.portal-header .header-location #breadcrumbs{max-width:210px;min-width:0}
-#header-date{font-size:10px;font-weight:400;color:#bdc5d0;white-space:nowrap;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-.portal-partners{gap:24px}.portal-partners>span{gap:12px}.portal-partners>span+span{padding-left:24px}
-.portal-partners .partner-emblem{display:grid;place-items:center;width:52px;height:52px;flex:0 0 52px;border-radius:50%;background:linear-gradient(145deg,#fff,#e7ebef);box-shadow:4px 4px 9px #2632471c,-4px -4px 9px #fff;border:1px solid #ffffffd9}
-.portal-partners>span .partner-emblem img{display:block;width:36px;height:36px;margin:0;border-radius:50%;object-fit:contain;background:white}
-.partner-caption{display:grid;gap:4px;color:#6b7584;font-size:9px}.partner-caption b{color:#445162;font-size:11px;font-weight:550}
-@media(min-width:1181px){.portal-header .header-location #breadcrumbs{display:flex}.header-location{flex-wrap:wrap;gap:4px 13px}}
-@media(min-width:1001px) and (max-width:1180px){.portal-header{gap:13px}.portal-header a.travelpro-brand{width:150px}#header-date{font-size:9px}}
-@media(max-width:1000px){.header-location{margin-left:0}#header-date{font-size:10px}.portal-partners>span .partner-emblem img{display:block}.portal-partners>span{flex-wrap:nowrap}}
-@media(max-width:760px){.portal-header{column-gap:9px}.portal-header a.travelpro-brand{width:116px}#header-date{font-size:8px}.header-end{gap:5px}.portal-partners{gap:18px}.portal-partners>span+span{padding-left:18px}.portal-partners .partner-emblem{width:44px;height:44px;flex-basis:44px}.portal-partners>span .partner-emblem img{width:30px;height:30px}.partner-caption b{font-size:10px}#portal-dock a:active,#portal-dock a[aria-current=page],#portal-dock a[aria-current=page]:hover{margin:0;border-radius:10px}}
-@media(prefers-reduced-motion:reduce){#portal-dock a{transition:none}#portal-dock a:hover{transform:none}}
 
 /* Financeiro: hierarchy and breathing room within the shared portal shell. */
 [data-fin-root]{width:100%;max-width:1440px;min-width:0;padding:8px 0 24px}
@@ -199,47 +267,244 @@ dialog{background:#f7f8fa;border:1px solid #fff;box-shadow:0 22px 80px #1b273940
 @media(max-width:760px){#document-editor .document-workspace{display:flex;flex-direction:column}#document-editor .document-properties,#document-editor .document-paper{width:100%}#document-editor .document-paper{padding:20px}.document-source-note{padding:20px}.client-status-filter{width:100%}.client-status-filter select{flex:1}.clients-page .ops-search{max-width:none;width:100%;min-width:0}.calendar-day,.calendar-blank{height:100px;padding:4px}.calendar-day small{font-size:9px}.calendar-legend{gap:8px}.quick-quotes .attendance-card{padding:22px}}
 
 /* Connected selection and optional compact rail. */
-.sidebar-toggle{align-self:flex-end;margin:0 17px 12px 0;width:30px;height:30px;display:grid;place-items:center;border:1px solid #ffffff30;border-radius:50%;color:white;background:#ffffff12;cursor:pointer}
-.sidebar-toggle svg{width:18px;height:18px}
-.sidebar-toggle:focus-visible{outline:2px solid white;outline-offset:3px}
+.sidebar-toggle {
+  align-self:flex-end; display:grid; place-items:center; width:32px; min-height:32px; margin:0 4px 7px;
+  color:var(--muted); background:transparent; border:1px solid var(--line); border-radius:7px; cursor:pointer;
+}
+.sidebar-toggle svg { width:17px; height:17px; }
+.sidebar-toggle:hover { background:#f0f4ef; }
+.sidebar-toggle:focus-visible { outline:2px solid #a6481f; outline-offset:2px; }
 .ops-period-filters{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 22px;padding:16px 20px;border:1px solid #dde1e7;border-radius:16px;background:#ffffff70}
 .ops-period-filters label{display:grid;gap:7px;flex:1;min-width:160px;font-size:12px;color:#637083}
 .ops-period-filters input,.ops-period-filters select{min-width:0;width:100%;height:42px;padding:8px 12px;border:1px solid #dce1e7;border-radius:10px;background:#f4f5f7;color:#283344;font:inherit;font-size:14px}
-@media(min-width:761px){
- #dock-area{box-shadow:none}
- #portal-dock{gap:10px}
- #portal-dock a{transition:background .2s ease,box-shadow .2s ease,color .2s ease,transform .2s ease}
- #portal-dock a[aria-current=page],#portal-dock a[aria-current=page]:hover{margin-right:0;min-height:48px;border:1px solid transparent;border-right:0;border-radius:19px 0 0 19px;background:linear-gradient(90deg,#f9e8dc 0%,#f3ece6 34%,var(--portal-surface) 72%);color:#62351f;box-shadow:inset 1px 0 0 #ffffff85;transform:none;z-index:1}
- #portal-dock a[aria-current=page] svg{color:#ad471e;stroke-width:1.8}
- #portal-dock a[aria-current=page]::before,#portal-dock a[aria-current=page]::after{display:block;content:'';position:absolute;left:auto;right:0;width:16px;height:16px;border:0;border-radius:0;box-shadow:none;pointer-events:none}
- #portal-dock a[aria-current=page]::before{top:-17px;background:radial-gradient(circle at 0 0,transparent 15.5px,var(--portal-surface) 16px)}
- #portal-dock a[aria-current=page]::after{bottom:-17px;background:radial-gradient(circle at 0 100%,transparent 15.5px,var(--portal-surface) 16px)}
- #portal-dock a:focus-visible{outline:2px solid #ffe1ca;outline-offset:-4px}
- :root.sidebar-collapsed{--portal-sidebar:78px}
- .sidebar-collapsed #dock-area{padding-left:10px}
- .sidebar-collapsed #portal-dock a{padding:0;justify-content:center;margin-right:10px;min-height:48px}
- .sidebar-collapsed #portal-dock a[aria-current=page]{margin-right:0;padding-right:10px}
- .sidebar-collapsed #portal-dock a span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- .sidebar-collapsed .portal-footnote{display:none}
- .sidebar-collapsed .travelpro-brand{width:42px;min-width:42px;flex-basis:42px;background:url('assets/travelpro-tp-orange.png') center/contain no-repeat}
- .sidebar-collapsed .travelpro-brand img{visibility:hidden;width:42px}
+@media(min-width:761px) {
+  :root.sidebar-collapsed { --portal-sidebar:72px; }
+  .sidebar-collapsed #dock-area { padding-inline:10px; }
+  .sidebar-collapsed .sidebar-toggle { align-self:center; margin-inline:0; }
+  .sidebar-collapsed #portal-dock a { justify-content:center; padding-inline:0; }
+  .sidebar-collapsed #portal-dock a span {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  .sidebar-collapsed .nav-group { border-top:1px solid var(--line); margin-top:5px; padding-top:5px; }
+  .sidebar-collapsed .nav-group-label, .sidebar-collapsed .portal-footnote { display:none; }
 }
 @media(max-width:760px){.sidebar-toggle{display:none}.ops-period-filters{padding:12px;gap:12px}}
 
-/* Agency identity uses the same porcelain medallion as the partner logos. */
-.portal-header .avatar{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:4px;border-radius:50%;border:1px solid #ffffffd9;background:linear-gradient(145deg,#fff,#e7ebef);color:#53634e;box-shadow:5px 5px 12px #11182066,-4px -4px 10px #ffffff24,inset 1px 1px 2px #fff;overflow:visible}
-.portal-header .avatar img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;border-radius:50%;clip-path:circle(50%);background:#fff}
-.portal-header .avatar:focus-visible{outline:2px solid #ffc5a2;outline-offset:4px}
+.portal-header .avatar {
+  display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; padding:3px;
+  border-radius:50%; border:1px solid #cfdbd0; color:var(--ink); background:#edf2ea; box-shadow:none;
+}
+.portal-header .avatar img { width:100%; height:100%; min-width:0; min-height:0; object-fit:contain; border-radius:50%; background:white; }
+.portal-header .avatar:focus-visible { outline:2px solid #a6481f; outline-offset:3px; }
 .agency-identity-card .identity-monogram{width:84px;height:84px;box-sizing:border-box;padding:6px;border-radius:50%;border:1px solid #ffffffd9;background:linear-gradient(145deg,#fff,#e7ebef);box-shadow:7px 7px 16px #26324724,-7px -7px 16px #fff,inset 1px 1px 2px #fff;overflow:visible}
 .agency-identity-card .identity-monogram img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;border-radius:50%;clip-path:circle(50%);background:#fff}
 @media(max-width:760px){.portal-header .avatar{width:38px;height:38px;flex-basis:38px;padding:3px}}
 
-/* Preserve the wordmark silhouette while coloring only the pro lettering. */
-@supports (mask-image:url('assets/travelpro-wordmark-white.png')){
- .portal-header a.travelpro-brand{position:relative}
- .portal-header a.travelpro-brand>img{clip-path:inset(0 37.5% 0 0)}
- .portal-header a.travelpro-brand::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0bd76b 62.5%,#00aaa0 78%,#0067b4 97%);mask:url('assets/travelpro-wordmark-white.png') center/contain no-repeat;clip-path:inset(0 0 0 62.5%)}
- .sidebar-collapsed .portal-header a.travelpro-brand::after{display:none}
+/* Group the secondary tools by the stage in which they are used. */
+.tools-group { margin-bottom:26px; }
+.tools-group > h2 { font-size:15px; color:var(--ink); }
+.tools-group .tools-grid { grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); }
+.tools-group .tools-grid a, .tools-extra .tools-grid a { background:#fff; border:1px solid var(--line); box-shadow:none; border-radius:10px; }
+.tools-group .tools-grid a:hover, .tools-extra .tools-grid a:hover { border-color:#a4b6a8; background:#fbfcfa; }
+.tools-grid a > svg:first-child { color:var(--ink); }
+
+/* Work surfaces shared by the agency modules. Print layouts keep their agency branding. */
+@media screen {
+  body[data-start-route] {
+    --ui-type:"DM Sans","Segoe UI",Arial,sans-serif;
+    --surface:#fff; --surface-alt:#f1f5f0; --ink:#223c34; --muted:#53675d;
+    --line:#d7e1da; --control-line:#93a597; --action:#a9421c; --action-hover:#863413;
+    --optimum-line:64ch; font-family:var(--ui-type); color:var(--ink);
+  }
+  #portal-main.workspace-main { padding-bottom:76px; min-height:calc(100svh - 100px); }
+  .portal-header a.travelpro-brand { width:151px; height:50px; }
+  #portal-dock a { min-height:44px; }
+  .sidebar-toggle,.market-calculator,.portal-header .icon-button,.portal-header .avatar { min-height:44px; min-width:44px; }
+  .sidebar-toggle { margin-bottom:5px; }
+  .backend-bar button { min-height:44px; min-width:44px; padding-inline:5px; font-size:12px; }
+  .backend-bar { padding-block:0!important; }
+  #portal-main :is(.page-title,.ops-heading h1,.fin-heading h1,.pdf-editor-heading h1) {
+    color:var(--ink); font-family:var(--ui-type); font-weight:650; font-size:clamp(28px,2.6vw,40px); letter-spacing:-.05em; line-height:1.13;
+  }
+  #portal-main :is(.page-subtitle,.ops-heading p,.fin-heading p) { color:var(--muted); max-width:var(--optimum-line); font-size:14px; line-height:1.55; }
+  #portal-main :is(.page-top,.ops-heading,.fin-heading) { gap:16px; margin-bottom:24px; }
+  #portal-main :is(.ops-page,[data-fin-root]) { --ops-ink:var(--ink); --ops-muted:var(--muted); --ops-line:var(--line); --ops-paper:white; --ops-soft:var(--surface-alt); }
+  #portal-main :is(.ops-card,.ops-client-card,.ops-metric,.attendance-card,.commerce-panel,.conn-card,.conn-channel-card,
+    .conn-small-card,.fin-panel,.fin-filters,.fin-table,.document-properties,.document-paper,.agent-panel,.settings-section,
+    .calendar-surface,.day-agenda,.wa-workspace,.wa-lead-card,.wa-agent-preview,.agent-explainer,.security-panel,.billing-history,
+    .agency-identity-card,.plan-preview-card,.client-identity,.side-block,.relationship-note,.relationship-trip,.template-card,
+    .itinerary-row,.studio-controls,.editor-controls,.trip-section,.external-tool,.external-tool-note,.tools-grid>a,.budget-list,
+    .document-list:not(:empty),.pdf-brief-panel), #portal-main .fin-summary>article {
+    background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:none;
+  }
+  #portal-main :is(.attendance-card,.conn-card,.conn-channel-card,.conn-small-card,.commerce-panel,.fin-panel,
+    .settings-section,.side-block,.trip-section,.studio-controls,.editor-controls) { padding:clamp(16px,2vw,26px); }
+  #portal-main :is(.agent-explainer,.external-tool-note,.ops-period-filters,.simulation-result,.document-source-note,.pdf-workflow-note) {
+    border:1px solid var(--line); border-radius:9px; background:var(--surface-alt); box-shadow:none; color:var(--ink);
+  }
+  #portal-main :is(.page-actions,.attendance-actions,.fin-actions,.pdf-toolbar) { gap:8px; flex-wrap:wrap; }
+  #portal-main :is(.primary-button,.ops-button,.fin-primary),dialog :is(.primary-button,.ops-button,.fin-primary),
+  #assistant-panel .send-button {
+    min-height:44px; padding-inline:16px; background:var(--action); border:1px solid transparent; color:white;
+    border-radius:8px; box-shadow:none; font-weight:650;
+  }
+  #portal-main :is(.primary-button,.ops-button,.fin-primary):hover,dialog :is(.primary-button,.ops-button,.fin-primary):hover,
+  #assistant-panel .send-button:hover { background:var(--action-hover); }
+  #portal-main :is(.outline-button,.quiet-button,.fin-secondary),dialog :is(.outline-button,.quiet-button,.fin-secondary),
+  #assistant-panel .quiet-button {
+    min-height:44px; padding-inline:13px; background:white; border:1px solid #b4c2b6; color:var(--ink); border-radius:8px; box-shadow:none;
+  }
+  #portal-main :is(.outline-button,.quiet-button,.fin-secondary):hover,dialog :is(.outline-button,.quiet-button,.fin-secondary):hover,
+  #assistant-panel .quiet-button:hover { background:var(--surface-alt); border-color:#86998c; }
+  #portal-main :is(.icon-button,.text-button),dialog :is(.icon-button,.text-button),#assistant-panel .icon-button {
+    min-height:44px; min-width:44px; color:var(--ink);
+  }
+  #portal-main :is(.account-nav,.commerce-tabs,.fin-tabs,.trip-stage-tabs,.attendance-tabs,.tabs,.budget-toolbar,.toolbar) {
+    gap:6px; scrollbar-width:thin; scroll-padding-inline:8px;
+  }
+  #portal-main .toolbar { flex-wrap:wrap; min-width:0; }
+  #portal-main .toolbar .tabs { max-width:100%; min-width:0; display:flex; flex-wrap:wrap; }
+  #portal-main :is(.desk-panel-heading,.agent-explainer) a {
+    display:inline-flex; align-items:center; min-height:44px; min-width:44px;
+  }
+  #portal-main :is(.wa-filters,.tabs) button, #portal-main [data-fin-action] { min-height:44px; min-width:44px; }
+  #portal-main label:has(> input[type=checkbox]),dialog label:has(> input[type=checkbox]) {
+    min-height:44px; align-content:center;
+  }
+  #portal-main :is(.account-nav,.commerce-tabs,.fin-tabs,.trip-stage-tabs,.attendance-tabs,.tabs) :is(a,button) {
+    min-height:44px; display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:7px; font-size:13px;
+  }
+  #portal-main :is(.account-nav,.commerce-tabs,.fin-tabs,.trip-stage-tabs,.attendance-tabs,.tabs) :is([aria-current=page],[aria-selected=true],.active) {
+    border-color:#c4d1c3; background:#e7efe5; color:var(--ink); box-shadow:none; font-weight:650;
+  }
+  #portal-main :is(.form-field>span,.fin-form label,.fin-filters label,.ops-period-filters label),
+  dialog :is(.form-field>span,.fin-form label) { color:#354f40; font-weight:600; font-size:13px; }
+  body[data-start-route] :is(#portal-main,dialog,#assistant-panel) :is(input:not([type]),input[type=text],input[type=search],
+    input[type=email],input[type=password],input[type=url],input[type=date],input[type=time],input[type=datetime-local],
+    input[type=number],input[type=tel],select,textarea) {
+    min-width:0; min-height:44px; padding:10px 12px; background-color:#fff; border:1px solid var(--control-line);
+    color:var(--ink); border-radius:7px; box-shadow:none; font-family:var(--ui-type); font-size:14px;
+  }
+  body[data-start-route] :is(#portal-main,dialog,#assistant-panel) :is(input,textarea)::placeholder { color:#637368; opacity:1; }
+  body[data-start-route] :is(#portal-main,dialog,#assistant-panel) [aria-invalid=true] { border-color:#aa302c; }
+  #portal-main :is(.ops-row-icon,.itinerary-icon,.file-icon,.large-avatar,.wa-avatar,.identity-monogram) {
+    color:var(--ink); background:var(--surface-alt); border:1px solid var(--line); box-shadow:none;
+  }
+  #portal-main :is(.managed-client,.template-card,.itinerary-row,.relationship-trip,.conn-card) { min-width:0; }
+  #portal-main :is(.template-card,.itinerary-row,.relationship-trip,.budget-list-row,.document-row,.ops-row):hover { border-color:#a6b9a9; }
+  #portal-main :is(.budget-list-row,.document-row,.itinerary-row) { min-height:64px; padding:10px 16px; }
+  #portal-main :is(.budget-list,.document-list) :is(.budget-list-row,.document-row) { border-width:0 0 1px; border-color:var(--line); border-radius:0; }
+  #portal-main :is(.budget-list,.document-list)>:last-child { border-bottom:0; }
+  #portal-main :is(.fin-summary strong,.budget-total,.budget-list-value,.fin-table) { font-variant-numeric:tabular-nums; }
+  #portal-main :is(.fin-table,.invoice-table-wrap,.table-wrap,.line-items) { max-width:100%; overflow-x:auto; scrollbar-width:thin; }
+  #portal-main .fin-table :is(th,td) { padding:14px 16px; border-color:var(--line); }
+  #portal-main .fin-table th { color:var(--muted); background:var(--surface-alt); font-size:12px; text-align:start; }
+  #portal-main .fin-summary { gap:12px; }
+  #portal-main :is(.fin-filters,.fin-summary>article) { padding:18px; }
+  #portal-main :is(.fin-insight-filters .fin-filter-fields,.fin-filter-basic) { gap:12px; }
+  #portal-main .budget-paper .panel-caption,#portal-main .pdf-editor-heading { color:var(--ink); }
+  #portal-main .attendance-guidance { border-left:3px solid #52745a; }
+  #portal-main .agency-identity-card .identity-monogram { padding:4px; border-radius:50%; }
+  #portal-main .wa-workspace { overflow:hidden; }
+  #portal-main .wa-inbox,#portal-main .wa-profile { background:#f8faf7; }
+  #portal-main .wa-conversation { background:white; }
+  #portal-main :is(.wa-pipeline-column,.quote-results) { border-color:var(--line); border-radius:10px; background:#eff4ee; }
+  #portal-main .calendar-day { border-color:var(--line); color:var(--ink); }
+  #portal-main .calendar-day[aria-pressed=true] { background:#e5efe4; outline:2px solid #58785c; outline-offset:-2px; }
+  #portal-main .calendar-day:focus-visible { outline-offset:-3px; }
+  #portal-main :is(.ops-empty,.empty-state,.wa-empty,.workflow-empty) { color:var(--muted); }
+  dialog,.assistant-launcher,#assistant-panel { background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:12px; }
+  .assistant-launcher { min-height:44px; box-shadow:0 3px 12px #223c3414; }
+  #assistant-panel { padding:18px; box-shadow:0 12px 36px #223c3426; }
+  #assistant-panel .assistant-context,#assistant-panel .from-cos { background:var(--surface-alt); color:var(--ink); }
+  #assistant-panel .assistant-context { padding:9px 12px; border-radius:7px; }
+  #assistant-panel .assistant-message.from-user { background:var(--ink); color:#fff; }
+  #assistant-panel .assistant-symbol,#assistant-panel .assistant-shortcuts { color:var(--ink); }
+  dialog { box-shadow:0 14px 48px #223c3433; }
+  dialog::backdrop { background:#15221bb3; backdrop-filter:none; }
+  dialog :is(.dialog-top,.exchange-heading) { color:var(--ink); }
+  #portal-main .page-title:focus-visible,body[data-start-route] :is(a,button,input,textarea,select,summary):focus-visible {
+    outline:3px solid #a34820; outline-offset:2px;
+  }
+  .backend-bar #backend-status { font-size:12px; color:var(--muted); }
+  .backend-bar #backend-status.has-error { color:#9c2924; }
+  #portal-main summary,dialog summary { min-height:44px; padding-block:12px; cursor:pointer; }
+  #portal-main .external-tool-intro :is(h2,p,small),#portal-main .external-tool-steps :is(h3,strong,span) { color:var(--ink); }
+  #portal-main .external-tool-steps { background:var(--surface-alt); border-radius:8px; }
+  #portal-main .studio-layout,.settings-layout,.budget-editor-layout,.editor-layout,.wa-workspace { min-width:0; }
+  .portal-header #breadcrumbs > span:not(.current) { color:var(--muted); }
+  #portal-main :is(.muted-copy,.muted-small,.form-hint,.section-label,.panel-caption,.commerce-note,.fin-muted,.fin-empty,
+    .attendance-back,.wa-channel-label,.wa-field-label,.wa-empty-column,.studio-label,.relationship-date,.day-number),
+  #portal-main :is(.tools-grid,.template-meta,.budget-list-value,.budget-total,.plan-preview-card,.form-field,.partners) small,
+  #portal-main :is(.budget-toolbar,.calendar-week,.calendar-day,.identity-contacts,.attendance-contact,.template-meta,.template-sheet,
+    .budget-total,.document-state,.document-paper-footer,.fin-pagination,.wa-lead-heading,.canvas-top,.canvas-bottom,.partners)>span,
+  #portal-main :is(.budget-list-title,.document-variables,.agency-identity-card,.editor-note,.plan-preview-card,.wa-agent-rules,
+    .relationship-note,.relationship-trip-info,.conn-section-heading,.proposal-send-section,.sales-bottom-note,.side-block,.wa-lead-heading)>p,
+  #portal-main :is(.account-nav a:not([aria-current]),.commerce-tabs button:not([aria-pressed=true]),.tabs button:not([aria-pressed=true]),
+    .studio-templates button,.wa-filters button,.tools-extra summary,.agenda-item time,.variable-chip),
+  #portal-main :is(.budget-summary,.billing-history,.security-panel,.billing-details) :is(dt,dd,small,th,td) {
+    color:var(--muted);
+  }
+  #portal-main :is(.eyebrow,.template-meta>span) { color:#804325; }
+  #portal-main :is(.status,.status.gray) { color:#3c5244; background:#eef2eb; }
+  #portal-main .status.green { color:#245735; background:#e7f3e6; }
+  #portal-main .calendar-day.selected { color:var(--ink); background:#e3ede1; }
+  #portal-main .calendar-day.selected > span { color:var(--ink); }
+  #portal-main .variable-chip { min-height:44px; border-color:#a7b7a9; background:#fff; }
+  #portal-main :is(.itinerary-row,.settings-heading,.security-setting,.wa-agent-preview) p,
+  #portal-main :is(.document-row,.settings-resource,.wa-check,.relationship-event) small,
+  #portal-main :is(.document-paper-header,.wa-inbox-top,.wa-pipeline-column>h2,.studio-templates button,.relationship-trip-info>div) span:not(.status),
+  #portal-main :is(.wa-agent-rules li,.side-block dt,.side-block dd,.relationship-event strong) { color:var(--muted); }
+  dialog :is(.eyebrow,.form-hint,.commerce-note,.muted-small,small) { color:var(--muted); }
+  #portal-main .studio-poster .poster-brand {
+    width:fit-content; max-width:calc(100% - 46px); padding:5px 8px; background:#172c24; border-radius:3px; color:#fff;
+  }
+  #portal-main .studio-poster:not(.clean)::after,
+  #portal-main .itinerary-paper:not(.jt-template) .paper-cover::after {
+    background:linear-gradient(to bottom,transparent 0%,#10251e45 35%,#10251edb 70%,#10251ef0 100%);
+  }
+}
+@media screen and (max-width:1050px) {
+  #portal-main :is(.budget-editor-layout,.settings-layout,.security-layout,.billing-layout,.editor-layout,.studio-layout,
+  .client-workspace,.trip-layout,.wa-agent-layout) { grid-template-columns:minmax(0,1fr); }
+  #portal-main :is(.settings-aside,.budget-summary,.wa-profile) { position:static; }
+  #portal-main .fin-filter-basic { grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); }
+  #portal-main .fin-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #portal-main .page-top { flex-wrap:wrap; }
+}
+@media screen and (max-width:760px) {
+  .portal-header a.travelpro-brand { width:113px; height:44px; }
+  #portal-main.workspace-main { padding:19px 16px calc(136px + env(safe-area-inset-bottom)); }
+  #portal-main :is(.ops-heading,.page-top,.fin-heading) { margin-bottom:18px; }
+  #portal-main :is(.page-actions,.fin-actions,.attendance-actions) { justify-content:flex-start; }
+  body[data-start-route] :is(#portal-main,dialog,#assistant-panel) :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password],input[type=date],input[type=tel],input[type=number],select,textarea) { font-size:16px; }
+  #portal-main .fin-summary strong { font-size:21px; }
+  #portal-main :is(.fin-summary>article,.fin-filters) { padding:14px; }
+  #portal-main :is(.budget-editor-layout,.editor-layout,.wa-agent-layout,.studio-layout) > * { min-width:0; }
+  #portal-main .budget-list-row { flex-wrap:wrap; column-gap:8px; }
+  .backend-bar button { font-size:11px; }
+  #assistant-panel { padding:13px; }
+  #portal-dialog,#finance-dialog,#exchange-dialog { max-width:calc(100vw - 16px); max-height:calc(100dvh - 20px); overflow:auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-start-route] * { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
+
+/* Shared brand accent for the active tool and agency overview */
+#portal-dock a[aria-current=page] { background:#ffeadc; color:#722c0e; }
+#portal-main .today-cover {
+  background:linear-gradient(90deg,#f4e6d8 0%,#f4e6d8e6 28%,#f4e6d800 63%),url("assets/travelpro-arco.webp") center 51% / cover;
+  min-height:250px; border:1px solid #e4d7ca;
+}
+#portal-main .today-cover h1 { color:#27241f; font-weight:750; letter-spacing:-.065em; }
+#portal-main .today-cover time { color:#514135; }
+#portal-main .today-cover .ops-button { background:#fc571c; color:#22170d; font-weight:700; }
+#portal-main .today-cover .ops-button:hover { background:#ff7847; }
+#portal-main .today-brief { background:#30251ef5; border-top:3px solid #fc571c; }
+#portal-main .today-summary { background:#faf1e8; }
+#portal-main .today-summary strong { color:#993809; }
+@media(max-width:700px) {
+  #portal-main .today-cover { background-position:center,68% center; background-image:linear-gradient(100deg,#faebdaef,#faebdad9 46%,#faebda40),url("assets/travelpro-arco.webp"); }
 }
 
 /* Compact operation home and quiet navigation. */

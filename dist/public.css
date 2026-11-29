@@ -183,3 +183,9 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #9b
   .travel-editorial .hotspots b { display:none; }
   .travel-editorial .scene-detail { bottom:80px; }
 }
+
+/* Aviso de indisponibilidade do acesso (produção) */
+.access-service-status{padding:16px 18px;margin:0 0 24px;border:1px solid #e9ccad;border-radius:12px;background:#fff7eb;color:#68411e}
+.access-service-status p{font-size:13px;line-height:1.65;margin:0 0 9px}
+.access-service-status button{background:none;border:0;padding:3px 0;text-decoration:underline;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.access-service-status button:disabled{opacity:.5;cursor:wait}

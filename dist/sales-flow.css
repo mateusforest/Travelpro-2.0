@@ -44,6 +44,80 @@
 .sales-pricing{border:1px solid #e6e7e4;border-radius:16px;padding:18px;margin:20px 0;background:#fafaf8}.sales-pricing legend{font-weight:650;padding:0 8px}.sales-pricing output{display:block;font-weight:600;line-height:1.6;color:#193d30}.sales-private-summary{padding:16px;border:1px dashed #c7cbc5;border-radius:12px;background:#f8f9f5;margin:16px 0}.sales-private-summary p{line-height:1.6}.sales-private-summary small{color:#646a62}@media print{.sales-private-summary{display:none}}
 
 /* Passagens aéreas (Duffel), trazido do pacote de 29/11/2026 */
+.proposal-editorial footer>div{width:50%;min-width:0;padding:14px 18px;background:#faf9f6;border-radius:16px;box-shadow:5px 5px 13px #cdd4d988,-5px -5px 13px #ffffff;gap:8px}
+.proposal-editorial footer img{width:100%;max-width:210px;height:65px;object-fit:contain;mix-blend-mode:multiply}.proposal-editorial footer div:last-child img{height:65px;width:130px;max-width:100%;margin:0}
+@media(max-width:650px){.proposal-editorial .proposal-cover{padding:28px 24px 32px}.proposal-editorial .proposal-agency-logo{height:74px;max-width:210px}.proposal-editorial .proposal-total{grid-template-columns:1fr;gap:12px;padding:20px}.proposal-editorial .proposal-total>small{grid-column:auto}.proposal-editorial .proposal-total>span{border-left:0;border-top:1px solid #233b3620;padding:12px 0 0}.proposal-editorial footer{padding:24px 20px;gap:14px}.proposal-editorial footer>div{padding:12px}.proposal-editorial footer img,.proposal-editorial footer div:last-child img{height:48px}}
+.quote-desk{
+  max-width:1160px;
+  margin-inline:auto;
+  color:#223c34;
+}
+.quote-desk .page-top{align-items:center;gap:20px;flex-wrap:wrap}
+.quote-desk .page-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.quote-desk .page-actions button{min-height:44px}
+.quote-desk .page-actions .primary-button{background:#254b3e;color:#fff;border:1px solid #254b3e;box-shadow:none}
+.quote-desk-tabs{
+  display:flex;
+  align-items:center;
+  gap:24px;
+  border-bottom:1px solid #d9e1db;
+  margin:24px 0 18px;
+}
+.quote-desk-tabs a{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:12px 1px;
+  border-bottom:2px solid transparent;
+  color:#52655c;
+  font-size:14px;
+  font-weight:600;
+  text-decoration:none;
+}
+.quote-desk-tabs a[aria-current]{color:#223c34;border-color:#bc571f}
+.quote-desk-tabs a span{font-size:12px;font-variant-numeric:tabular-nums}
+.quote-records,.quote-desk-empty{
+  border-radius:16px;
+  border:1px solid #dbe3dc;
+  background:#fff;
+}
+.quote-records{list-style:none;padding:0;margin:0}
+.quote-records li+li{border-top:1px solid #e6ebe6}
+.quote-record{
+  display:grid;
+  width:100%;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:22px;
+  border:0;
+  background:transparent;
+  color:inherit;
+  padding:18px 22px;
+  font:inherit;
+  text-align:start;
+  cursor:pointer;
+}
+.quote-records li:first-child button{border-radius:16px 16px 0 0}
+.quote-records li:last-child button{border-radius:0 0 16px 16px}
+.quote-records li:only-child button{border-radius:16px}
+.quote-record:hover{background:#f5f8f5}
+.quote-record:focus-visible,.quote-desk-tabs a:focus-visible{outline:2px solid #97603c;outline-offset:-2px}
+.quote-record-label{display:grid;gap:5px;overflow-wrap:anywhere}
+.quote-record-label strong{font-size:16px;font-weight:650}
+.quote-record-label small,.quote-record-meta{font-size:13px;line-height:1.45;color:#52655c}
+.quote-record-action{color:#315947;font-size:13px;font-weight:650}
+.quote-record-action span{margin-left:5px}
+.quote-desk-empty{padding:clamp(24px,4vw,48px)}
+.quote-desk-empty h2{font-size:20px;line-height:1.3;margin:0 0 8px}
+.quote-desk-empty p{margin:0;color:#52655c;font-size:14px;line-height:1.6}
+.workflow-choice-list button[hidden]{display:none}
+@media(max-width:760px){
+  .quote-record{grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:16px}
+  .quote-record-label{grid-column:1/-1}
+  .quote-record-action{text-align:right}
+  .quote-desk .page-actions{width:100%;min-width:0;justify-content:flex-start}
+}
+
 #portal-dialog:has(.air-desk){width:min(750px,calc(100vw - 24px));box-sizing:border-box}
 .air-desk{--air-ink:#203c30;--air-muted:#516258;--air-line:#d4ded6;--air-soft:#f2f5f1;--air-accent:#b44620;color:var(--air-ink);display:grid;gap:16px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .air-desk h3,.air-desk h4,.air-desk p{margin:0}
@@ -100,10 +174,4 @@
 .air-order-banner small{color:#516258}
 .attendance-detail .attendance-guidance[hidden],.attendance-detail .air-order-banner[hidden]{display:none}
 .air-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:520px){
-  .air-grid,.air-slice{grid-template-columns:1fr}
-  .air-slice{gap:6px}
-  .air-actions>*{width:100%}
-  .air-offer,.air-person,.air-receipt{padding:12px}
-  .air-receipt div{grid-template-columns:1fr;gap:2px}
-}
+@media(max-width:520px){.air-grid,.air-slice{grid-template-columns:1fr}.air-slice{gap:6px}.air-actions>*{width:100%}.air-offer,.air-person,.air-receipt{padding:12px}.air-receipt div{grid-template-columns:1fr;gap:2px}}
