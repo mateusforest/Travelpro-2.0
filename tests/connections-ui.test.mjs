@@ -16,16 +16,14 @@ function setup(t,ctx={}) {
 test('agency connections hide technical configuration and explain client WhatsApp and planned channels',t=>{
   const root=setup(t,{services:[]});
   assert.match(root.textContent,/Conexões/);
-  assert.equal(root.querySelector('[data-action="connection-whatsapp-setup"]').disabled,true);assert.equal(root.querySelector('.conn-future').open,false);
+  assert.equal(root.querySelector('[data-action="connection-whatsapp-setup"]').disabled,true);assert.equal(root.querySelector('.conn-future'),null);
   assert.equal(root.querySelector('[data-action="backend-integration"]'),null);
   assert.equal(root.querySelector('input,form'),null);
   assert.equal(root.querySelector('[data-action="connection-whatsapp-info"]').textContent,'Como funciona');
   assert.equal(root.querySelector('a[href="#whatsapp"]').textContent.trim(),'Abrir conversas');
   assert.match(root.textContent,/atendimento aos clientes/);
-  assert.match(root.textContent,/canal interno.*separado/s);
-  assert.match(root.textContent,/planejado e não é ativado nesta tela/);
+  assert.doesNotMatch(root.textContent,/planejado e não é ativado|em preparação/);
   assert.match(root.textContent,/Assinatura eletrônica.*DocuSeal.*código aberto/s);
-  assert.match(root.textContent,/Open Finance.*Pluggy.*integração em preparação.*autorização/s);
   assert.match(root.textContent,/Reserva e pagamento continuam no portal da operadora/);
 });
 
