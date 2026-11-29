@@ -1,5 +1,8 @@
 import {isAKG,gatewayEndpoint,gatewaySession,manageSession,assertChannel,sendText,verifiedEvent,receiveEvent} from './wa-akg.mjs';
 import {handleTravelPlans} from './travel-plans.mjs';
+import {docusealAccess} from './docuseal.mjs';
+import {handleAir} from './air-service.mjs';
+import {sqliteAirStore} from './air-store.mjs';
 import {visualItinerary} from './visual-itinerary.mjs';
 import {exchangeRates} from './exchange.mjs';
 import {extractTemplate} from './template-extraction.mjs';
@@ -27,7 +30,7 @@ async function passwordHash(p){const salt=randomBytes(16).toString('hex'),key=aw
 async function passwordCheck(p,stored){const [salt,key]=stored.split(':');return equal((await derive(p,salt,64)).toString('hex'),key);}
 const mimetypes={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.mp4':'video/mp4'};
 const allowedUploads={'.pdf':'application/pdf','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.txt':'text/plain','.md':'text/plain','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
-export function createApp({directory,dist,env={},origin}={}){
+export function createApp({directory,dist,env={},origin,airPreview}={}){
  const db=openStore(directory),v=vault(directory,env),files=path.join(directory,'uploads');mkdirSync(files,{recursive:true});
  const travelSearch=createTravelSearchEngine({env});
  const seed=JSON.parse(readFileSync(new URL('./initial-state.json',import.meta.url),'utf8'));
@@ -89,6 +92,14 @@ export function createApp({directory,dist,env={},origin}={}){
    if(p==='/api/auth/reset-confirm'&&method==='POST'){rate(req.socket.remoteAddress+':reset-confirm',10);if(!passwordOK(data.password)||typeof data.token!=='string')fail(422,'Informe uma senha válida.');const r=db.prepare('SELECT * FROM password_resets WHERE token_hash=? AND expires_at>?').get(hash(data.token),now());if(!r)fail(400,'Link inválido ou expirado.');const pw=await passwordHash(data.password);transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(pw,r.user_id);db.prepare('DELETE FROM password_resets WHERE user_id=?').run(r.user_id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(r.user_id);});output(res,200,{ok:true});return;}
    const s=session(req);if(!s&&p==='/api/auth/logout'&&method==='POST'){cookie(res,'',0);output(res,200,{ok:true});return;}if(!s)fail(401,'Entre na sua conta para continuar.');const user={id:s.user_id,agency_id:s.agency_id,name:s.name,email:s.email};
    if(!['GET','HEAD'].includes(method)&&!equal(req.headers['x-csrf-token'],s.csrf))fail(403,'Sua sessão precisa ser atualizada. Recarregue a página.');
+   if(p.startsWith('/api/air/')){
+    rate(s.user_id+':air',40);
+    const result=await handleAir({action:p.slice('/api/air/'.length),method,input:method==='GET'?Object.fromEntries(url.searchParams):data,
+      agency:s.agency_id,actor:s.user_id,manager:true,env,repo:sqliteAirStore(db),getWorkspace:()=>stateRow(db,s.agency_id),fetcher:airPreview?.fetch});
+    if(airPreview && result.mode==='test')result.localDemo=true;
+    output(res,200,result);return;
+   }
+   if(p==='/api/signatures/access'&&method==='GET'){output(res,200,docusealAccess(s.agency_id,env));return;}
    if(p==='/api/travel-plans'||p.startsWith('/api/travel-plans/')){if(method!=='GET')rate(s.agency_id+':travel-plans',30);output(res,method==='POST'?201:200,await handleTravelPlans({path:p.slice('/api/travel-plans'.length),method,input:data,load:async()=>stateRow(db,s.agency_id),save:async(state,version)=>saveState(db,s.agency_id,state,version,s.user_id)}));return;}
    if(p==='/api/travel-search/providers'&&method==='GET'){output(res,200,{providers:travelSearch.providers(),limits:travelSearchLimits});return;}
    if(p==='/api/travel-search'&&method==='POST'){rate(s.agency_id+':travel-search',10);output(res,200,await travelSearch.search(data,{tenantId:s.agency_id}));return;}

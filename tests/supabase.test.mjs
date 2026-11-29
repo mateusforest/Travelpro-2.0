@@ -1,5 +1,8 @@
 import * as waAKG from '../backend/wa-akg.mjs';
 import * as travelPlans from '../backend/travel-plans.mjs';
+import {docusealAccess} from '../backend/docuseal.mjs';
+import {handleAir} from '../backend/air-service.mjs';
+import {supabaseAirStore} from '../backend/air-store.mjs';
 import * as ecosystem from '../backend/ecosystem.mjs';
 import * as travelSearch from '../backend/travel-search.mjs';
 // Runs the actual API module with isolated Supabase substitutes. No real account or DB writes.
@@ -36,6 +39,8 @@ async function fixture({role='owner',workspaceId='agency-a',version=1,platformAd
     '../wa-akg.mjs':waAKG,
     '../travel-search.mjs':travelSearch,
     '../travel-plans.mjs':travelPlans,
+    '../docuseal.mjs':{docusealAccess:wid=>docusealAccess(wid,env)},
+    '../air-service.mjs':{handleAir},'../air-store.mjs':{supabaseAirStore},
     "../ecosystem.mjs":ecosystem,
     '../exchange.mjs':{exchangeRates:async()=>({rates:{BRL:1,USD:5,EUR:6},dates:{USD:'2026-10-01',EUR:'2026-10-01'},stale:false})},
     '../template-extraction.mjs':templateExtraction,
@@ -214,3 +219,12 @@ test('logout remains available after workspace membership revocation',async()=>{
 test('session reports an opaque stable activity scope and the server inactivity mode',async()=>{const f=await fixture();const r=await f.request('auth/session');assert.equal(r.status,200);const data=await r.json();assert.match(data.sessionKey,/^[a-f0-9]{64}$/);assert.equal(data.serverIdleEnforced,false);assert.equal(JSON.stringify(data).includes('signature'),false);});
 
 test('malformed WA-AKG callback credentials are rejected without querying the database',async()=>{const f=await fixture();assert.equal((await f.request('webhooks/wa-akg/not-a-uuid','POST',{})).status,403);assert.equal((await f.request('webhooks/wa-akg/not-a-uuid','POST',{}, {'x-webhook-signature':'sha256='+'a'.repeat(64)})).status,404);assert.equal(f.calls.length,0);});
+test('air routes expose availability without secrets and require a trip owned by the authenticated workspace',async()=>{
+  const f=await fixture();
+  const status=await f.request('air/status');assert.equal(status.status,200);
+  assert.deepEqual(await status.json(),{mode:'unavailable',canSearch:false,canIssue:false,order:null});
+  const missing=await f.request('air/search','POST',{trip:'outside-agency'});assert.equal(missing.status,404);
+  assert.ok(f.calls.every(c=>c.filters.workspace_id==='agency-a'));
+  const guest=await fixture({workspaceId:null});assert.equal((await guest.request('air/status')).status,403);
+});
+test('DocuSeal access uses authenticated agency and stays disabled without installation',async()=>{const f=await fixture();const r=await f.request('signatures/access');assert.equal(r.status,200);assert.deepEqual(await r.json(),{provider:'docuseal',edition:'open-source',configured:false,automatic:false});});

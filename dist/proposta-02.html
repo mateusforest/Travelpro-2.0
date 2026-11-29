@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TravelPro — Sua agência. Voando mais rápido.</title>
+  <meta name="description" content="Uma plataforma para organizar clientes e viagens, preparar propostas e criar roteiros com apoio de IA.">
+  <link rel="icon" href="assets/travelpro-favicon-v3.png"><link rel="stylesheet" href="proposta-02.css">
+  <script src="proposta-02.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#principal">Pular para o conteúdo</a>
+<header class="header wrap">
+  <a class="logo" href="#" aria-label="TravelPro, início"><span><img src="assets/travelpro-identidade-04.png" width="1774" height="887" alt="TravelPro"></span></a>
+  <nav aria-label="Navegação principal"><a href="#entregas">O que você faz</a><a href="#funciona">Como funciona</a></nav>
+  <a class="login" href="login.html">Entrar <span aria-hidden="true">↗</span></a>
+</header>
+<main id="principal">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="orange-dot"></span> PLATAFORMA PARA AGÊNCIAS DE VIAGENS</p>
+      <h1>Sua agência.<br>Voando<br><em>mais rápido.</em></h1>
+      <p class="intro">Clientes, propostas e roteiros em um só lugar. Com IA para ajudar no trabalho de todos os dias.</p>
+      <a class="button" href="#funciona">Veja o TravelPro em ação <span aria-hidden="true">↗</span></a>
+      <p class="hero-note">Você cuida da viagem. A gente simplifica o caminho.</p>
+    </div>
+    <div class="demo" role="group" aria-label="Exemplo animado: do pedido do cliente à proposta de viagem">
+      <div class="demo-heading"><span>DA CONVERSA À PRÓXIMA VIAGEM</span><span class="demo-tag">EXEMPLO</span></div>
+      <div class="motion-window"><iframe src="proposta-02-motion/index.html" title="Demonstração TravelPro: pedido, proposta e roteiro" scrolling="no" tabindex="-1"></iframe></div>
+      <div class="demo-controls"><span id="motion-label" aria-live="off">01 — O pedido</span><button id="motion-pause" aria-pressed="false" aria-label="Pausar demonstração">Pausar <span aria-hidden="true">Ⅱ</span></button></div>
+      <noscript><p class="no-script">Exemplo: um pedido do cliente vira proposta e roteiro organizados para sua agência.</p></noscript>
+    </div>
+  </section>
+  <div class="bridge wrap"><span>MENOS TAREFAS ESPALHADAS.</span><strong>Mais espaço para a próxima viagem.</strong><span aria-hidden="true">↓</span></div>
+  <section class="deliveries wrap" id="entregas">
+    <div class="section-heading"><p class="eyebrow">01 / O QUE VOCÊ FAZ</p><h2>Do primeiro contato<br>ao roteiro de viagem.</h2></div>
+    <div class="delivery-grid">
+      <article><span class="number">01</span><h3>Organize a agência.</h3><p>Clientes, viagens, agenda e financeiro. Tudo com o contexto de cada atendimento.</p><div class="small-ui client-ui" aria-label="Exemplo de viagem organizada"><span class="avatar">AL</span><div><strong>Ana & Lucas</strong><span>Lençóis Maranhenses · 5 dias</span></div><span class="pill">Em proposta</span></div></article>
+      <article><span class="number">02</span><h3>Apresente melhor.</h3><p>Prepare propostas, roteiros e documentos com o cuidado e a identidade da sua agência.</p><div class="small-ui document-ui"><span class="doc-symbol" aria-hidden="true">▤</span><div><strong>Uma viagem feita para vocês.</strong><span>Proposta · Roteiro · Documentos</span></div></div></article>
+      <article><span class="number">03</span><h3>Ganhe tempo com IA.</h3><p>Conte com apoio para escrever roteiros, criar legendas e preparar respostas aos clientes.</p><div class="small-ui ai-ui"><span class="spark" aria-hidden="true">✳</span><span>“Me ajude com um roteiro de 5 dias.”</span></div></article>
+    </div>
+  </section>
+  <section class="workflow" id="funciona">
+    <div class="wrap workflow-grid">
+      <div class="workflow-copy"><p class="eyebrow">02 / NA PRÁTICA</p><h2>Um pedido.<br>Um caminho claro.</h2><p>Veja como as informações acompanham a viagem, sem começar do zero a cada etapa.</p>
+        <div class="steps" role="tablist" aria-label="Etapas de uma viagem">
+          <button id="step-0" role="tab" aria-selected="true" aria-controls="step-panel" data-step="0"><span>01</span><span>Entenda o pedido<small>Cliente e preferências juntos.</small></span><b aria-hidden="true">↗</b></button>
+          <button id="step-1" role="tab" aria-selected="false" aria-controls="step-panel" data-step="1" tabindex="-1"><span>02</span><span>Prepare a proposta<small>Uma apresentação com a sua marca.</small></span><b aria-hidden="true">↗</b></button>
+          <button id="step-2" role="tab" aria-selected="false" aria-controls="step-panel" data-step="2" tabindex="-1"><span>03</span><span>Organize a viagem<small>Roteiro e próximos passos conectados.</small></span><b aria-hidden="true">↗</b></button>
+        </div>
+      </div>
+      <div class="example" id="step-panel" role="tabpanel" aria-labelledby="step-0" tabindex="0">
+        <div class="example-top"><span>ATELIER VIAGENS</span><span>VIAGEM / 024</span></div>
+        <img src="assets/hero-lencois.jpg" alt="Dunas e lagoas dos Lençóis Maranhenses" width="1920" height="1080" loading="lazy">
+        <div class="example-content"><span class="example-kicker" id="example-kicker">O COMEÇO DA VIAGEM</span><h3 id="example-title">Ana & Lucas.<br>Um destino em comum.</h3><p id="example-description">Cinco dias nos Lençóis Maranhenses. Um casal que quer natureza, tranquilidade e passeios nas lagoas.</p><div class="example-detail" id="example-detail"><span>2 viajantes</span><span>5 dias</span><span>Natureza</span></div></div>
+        <div class="example-bottom"><span class="orange-dot"></span> EXEMPLO ILUSTRATIVO DO FLUXO</div>
+      </div>
+    </div>
+  </section>
+  <section class="closing wrap"><div><p class="eyebrow">MENOS COMPLEXIDADE. MAIS VIAGENS.</p><h2>O próximo passo<br>da sua agência.</h2></div><div><p>Conheça um jeito mais simples de organizar o trabalho e apresentar cada viagem.</p><a class="button" href="cadastro.html">Conhecer o TravelPro <span aria-hidden="true">↗</span></a></div></section>
+</main>
+<footer class="wrap footer"><a class="footer-wordmark" href="#">travelpro</a><span>Sua agência. Voando mais rápido.</span><a href="index.html">Comparar com a proposta atual ↗</a></footer>
+</body></html>

@@ -1,5 +1,7 @@
 # Atendimento: cotação até roteiro
 
+Este guia descreve as propostas de pacote e o acompanhamento das confirmações de fornecedores. As passagens aéreas têm um fluxo transacional próprio dentro de Cotações. [Emissão de passagens no TravelPro](emissao-aerea.md)
+
 ## Operação entregue
 
 1. **Pedido:** o atendimento mantém cliente, preferências e agenda. “Fazer cotação” aparece ao lado de “Agendar”.

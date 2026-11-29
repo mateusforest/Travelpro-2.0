@@ -48,7 +48,7 @@
     const planned = `<section class="conn-section" aria-labelledby="conn-planned-title">
       <div class="conn-section-heading"><h2 id="conn-planned-title">Próximas conexões</h2></div>
       <div class="conn-planned-grid">
-        <article class="conn-small-card"><div class="conn-small-heading"><h3>Assinatura eletrônica</h3>${tag('Clicksign · integração em preparação')}</div><p>Documentos com signatários, acompanhamento e arquivo final vinculado ao cliente e à viagem.</p><button class="conn-button" data-action="connection-signature-info">Ver preparação</button></article>
+        <article class="conn-small-card"><div class="conn-small-heading"><h3>Assinatura eletrônica</h3>${tag('DocuSeal · código aberto')}</div><p>Prepare os signatários aqui e continue no painel DocuSeal da sua agência. Envio e acompanhamento no painel próprio.</p><button class="conn-button" data-action="connection-signature-info">Abrir assinaturas</button></article>
         <article class="conn-small-card"><div class="conn-small-heading"><h3>Open Finance</h3>${tag('Pluggy · integração em preparação')}</div><p>Leitura de contas e extratos com autorização do responsável. Preparação para conciliar preservando o histórico do Granatum.</p><button class="conn-button" data-action="connection-openfinance-info">Ver preparação</button></article>
       </div>
     </section>`;

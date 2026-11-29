@@ -67,7 +67,11 @@
     const previousEvents = events.filter(event => eventAt(event) !== null && eventAt(event) < now.getTime()).sort((a, b) => eventAt(b) - eventAt(a));
     const previousEvent = id => previousEvents.find(event => event.trip === id);
     const openBudgets = budgets.filter(budget => !closedBudget(budget));
-    const departures = active.filter(trip => confirmedTrip(trip) && dateDay(trip.start) !== null && dateDay(trip.start) >= today).sort((a, b) => dateDay(a.start) - dateDay(b.start));
+    const departures = active.filter(trip => {
+      const fulfillment = trip.sales?.fulfillment;
+      const confirmed = confirmedTrip(trip) || /^emitid/.test(normalize(trip.status)) || fulfillment?.reservation === 'confirmed' || fulfillment?.emission === 'issued';
+      return confirmed && !trip.datesPending && dateDay(trip.start) !== null && dateDay(trip.start) >= today;
+    }).sort((a, b) => dateDay(a.start) - dateDay(b.start));
     const priorities = [], noDate = [];
 
     for (const event of events) {
@@ -106,7 +110,7 @@
       if (!hasRecordedStep) priorities.push({id:'contact:' + trip.id, kind:'contact', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client), badge:'Definir próximo contato', tone:'neutral', href:href('viagem', trip.id), icon:'users', rank:2, distance:0});
     }
     priorities.sort((a, b) => a.rank - b.rank || a.distance - b.distance || a.title.localeCompare(b.title, 'pt-BR'));
-    return {now:key, clients, trips, active, openBudgets, departures, allPriorities:priorities, priorities:priorities.slice(0, 6), priorityCount:priorities.length, noDate:noDate.slice(0, 4), noDateCount:noDate.length, clientName, nextEvent, previousEvent};
+    return {now:key, clients, trips, active, openBudgets, departures, allPriorities:priorities, priorities:priorities.slice(0, 6), priorityCount:priorities.length, noDate, noDateCount:noDate.length, clientName, nextEvent, previousEvent};
   }
 
   const svg = (ctx, name) => typeof ctx.icon === 'function' ? ctx.icon(name) : '';
@@ -119,22 +123,70 @@
     return `<a class="ops-row" href="${escape(row.href)}"><span class="ops-row-icon" aria-hidden="true">${svg(ctx, row.icon)}</span><span class="ops-row-copy"><strong>${escape(row.title)}</strong><span>${escape(row.detail)}</span></span>${badge(row.badge, row.tone)}</a>`;
   }
 
-  function today(ctx) {
+  function departureRow(view, trip) {
+    const date = new Date(trip.start + 'T12:00:00');
+    const title = trip.title || trip.destination || 'Viagem';
+    const detail = [view.clientName(trip.client), trip.destination !== title && trip.destination].filter(Boolean).join(' · ');
+    return `<a class="desk-departure" href="${escape(href('viagem', trip.id))}">
+      <time datetime="${escape(trip.start)}" aria-label="${escape(date.toLocaleDateString('pt-BR', {dateStyle:'long'}))}">
+        <strong>${date.getDate()}</strong><span>${escape(date.toLocaleDateString('pt-BR', {month:'short'}).replace('.', ''))}</span>
+      </time><span class="ops-row-copy"><strong>${escape(title)}</strong><span>${escape(detail)}</span></span>
+    </a>`;
+  }
+
+  function today(ctx, salesActions = '') {
     const view = model(ctx);
-    const indicators = [
-      ['Atendimentos ativos', view.active.length, 'Etapas registradas pela agência'],
-      ['Propostas abertas', view.openBudgets.length, 'Acompanhe os próximos contatos'],
-      ['Próximos embarques', view.departures.length, 'Viagens na etapa Confirmada']
-    ];
-    const attention = view.priorities.length ? `<div class="ops-list">${view.priorities.map(row => priorityRow(ctx, row)).join('')}</div>` : empty('Nenhum item para conferir agora.', view.active.length ? 'Os próximos compromissos continuam na agenda.' : 'Comece pelo primeiro atendimento da sua agência.');
-    const undated = view.noDate.length ? `<div class="ops-no-date"><h3>Informações sem data definida</h3><div class="ops-list">${view.noDate.map(row => priorityRow(ctx, row)).join('')}</div>${view.noDateCount > 4 ? '<p class="ops-note">Mostrando os primeiros 4 registros sem data válida.</p>' : ''}</div>` : '';
-    const departures = view.departures.length ? `<div class="ops-list">${view.departures.slice(0, 4).map(trip => priorityRow(ctx, {href:href('viagem', trip.id), title:trip.title || trip.destination || 'Atendimento', detail:view.clientName(trip.client) + ' · ' + (trip.destination || 'Destino a confirmar'), badge:dateText(ctx, trip.start), tone:'neutral', icon:'plane'})).join('')}</div><p class="ops-note">Datas cadastradas. Confira a situação da reserva no atendimento.</p>` : empty('Nenhum embarque informado.', 'Viagens na etapa Confirmada, com saída a partir de hoje, aparecerão aqui.');
-    return `<section class="ops-page">${heading(ctx, 'Hoje', 'Atendimentos, prazos e próximos passos da sua agência.', 'new-attendance', 'Novo atendimento')}<div class="ops-kpis">${indicators.map(([label, count, detail]) => `<article class="ops-kpi"><span>${escape(label)}</span><strong>${count}</strong><small>${escape(detail)}</small></article>`).join('')}</div><div class="ops-grid"><section class="ops-card"><div class="ops-section-heading"><h2>Precisa da sua atenção</h2><span>${view.priorityCount > 6 ? '6 de ' : ''}${view.priorityCount} ${view.priorityCount === 1 ? 'item' : 'itens'}</span></div>${attention}${undated}</section><section class="ops-card"><div class="ops-section-heading"><h2>Próximos embarques</h2><a href="#agenda">Ver agenda</a></div>${departures}</section></div></section>`;
+    const date = new Date(view.now + 'T12:00:00').toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    const attention = view.priorities.length
+      ? `<div class="ops-list">${view.priorities.map(row => priorityRow(ctx, row)).join('')}</div>`
+      : empty('Nenhuma prioridade por agora.', view.active.length ? 'Os próximos compromissos estão na sua agenda.' : 'Abra seu primeiro atendimento para acompanhar o pedido de um cliente.');
+    const remaining = view.priorityCount > view.priorities.length
+      ? `<button type="button" class="desk-more" data-action="notifications">Ver todas as ${view.priorityCount} prioridades ${svg(ctx, 'arrow')}</button>` : '';
+    const undated = view.noDate.length
+      ? `<details class="desk-undated"><summary>Datas a confirmar <span>${view.noDateCount}</span></summary><div class="ops-list">${view.noDate.map(row => priorityRow(ctx, row)).join('')}</div></details>` : '';
+    const departures = view.departures.length
+      ? view.departures.slice(0, 4).map(trip => departureRow(view, trip)).join('')
+      : empty('Nenhum embarque informado.', 'A próxima viagem confirmada com data de saída aparece aqui.');
+    return `<section class="ops-page today-desk">
+      <header class="today-cover">
+        <div class="today-cover-copy">
+          <time datetime="${escape(view.now)}">${escape(date)}</time>
+          <h1>Central da agência</h1>
+          ${button(ctx, 'new-attendance', 'Novo atendimento')}
+        </div>
+        <section class="today-brief" aria-label="Próxima prioridade">
+          <h2>Próxima prioridade</h2>
+          ${view.priorities.length ? `<a href="${escape(view.priorities[0].href)}"><strong>${escape(view.priorities[0].title)}</strong><span>${escape(view.priorities[0].badge)} ${svg(ctx, 'arrow')}</span></a>` : '<a href="#agenda"><strong>Agenda em dia</strong><span>Consultar agenda →</span></a>'}
+        </section>
+      </header>
+      <nav class="today-summary" aria-label="Resumo da operação">
+        <a href="#atendimentos"><strong>${view.active.length}</strong><span>Atendimentos ativos</span>${svg(ctx, 'arrow')}</a>
+        <a href="#orcamentos"><strong>${view.openBudgets.length}</strong><span>Propostas em aberto</span>${svg(ctx, 'arrow')}</a>
+        <a href="#viagens"><strong>${view.departures.length}</strong><span>Próximos embarques</span>${svg(ctx, 'arrow')}</a>
+      </nav>
+      <div class="desk-grid">
+        <section class="desk-panel desk-priorities" aria-labelledby="today-priorities">
+          <div class="desk-panel-heading"><h2 id="today-priorities">Prioridades</h2><a href="#agenda">Ver agenda ${svg(ctx, 'arrow')}</a></div>
+          ${attention}${remaining}${undated}
+        </section>
+        <div class="desk-side">${salesActions}
+          <section class="desk-panel desk-departures" aria-labelledby="today-departures">
+            <div class="desk-panel-heading"><h2 id="today-departures">Próximos embarques</h2><a href="#viagens">Ver viagens ${svg(ctx, 'arrow')}</a></div>${departures}
+          </section>
+        </div>
+      </div>
+    </section>`;
   }
 
   function inboxResults(ctx, query = '', filter = 'all') {
     const view = model(ctx), term = normalize(query), options=ctx.options||{};
-    if(options.from&&options.to&&options.from>options.to)return empty('Confira o período.', 'A data final deve ser igual ou posterior à inicial.');
+    const activeOptions = [
+      options.from && 'A partir de ' + dateText(ctx, options.from),
+      options.to && 'Até ' + dateText(ctx, options.to),
+      options.sort === 'oldest' && 'Mais antigos primeiro'
+    ].filter(Boolean);
+    const selection = activeOptions.length ? `<p class="queue-selection" aria-label="Filtros aplicados">${escape(activeOptions.join(' · '))}</p>` : '';
+    if(options.from&&options.to&&options.from>options.to)return selection+empty('Confira o período.', 'A data final deve ser igual ou posterior à inicial.');
     const rows = view.trips.filter(trip => {
       if((options.from||options.to)&&(!trip.start||(options.from&&(trip.end||trip.start)<options.from)||(options.to&&trip.start>options.to)))return false;
       if (filter === 'commercial' && (closedTrip(trip) || confirmedTrip(trip))) return false;
@@ -142,19 +194,45 @@
       return normalize([trip.title, trip.destination, view.clientName(trip.client)].join(' ')).includes(term);
     });
     rows.sort((a,b)=>{const at=Date.parse(a.createdAt)||0,bt=Date.parse(b.createdAt)||0;const order=bt-at||view.trips.indexOf(b)-view.trips.indexOf(a);return options.sort==='oldest'?-order:order;});
-    if (!rows.length) return view.trips.length ? empty('Nenhum atendimento encontrado.', 'Tente outro nome, destino ou filtro.') : empty('Nenhum atendimento cadastrado.', 'Crie um pedido para reunir cliente, viagem e próximos passos.');
-    return `<div class="ops-attendance-list">${rows.map(trip => {
+    if (!rows.length) return selection + (view.trips.length ? empty('Nenhum atendimento encontrado.', 'Tente outro nome, destino ou filtro.') : empty('Nenhum atendimento cadastrado.', 'Abra um atendimento ou organize o pedido a partir de uma conversa.'));
+    return selection + `<div class="queue-columns" aria-hidden="true"><span>Atendimento</span><span>Etapa</span><span>Próximo passo</span></div><div class="queue-rows">${rows.map(trip => {
       const upcoming = view.nextEvent(trip.id);
       const event = upcoming || (!closedTrip(trip) ? view.previousEvent(trip.id) : undefined);
       const task = event?.title || (closedTrip(trip) ? 'Atendimento encerrado' : 'Definir próximo contato');
       const time = event ? clockTime(event.time) : '';
-      const when = event ? (upcoming ? '' : 'Conferir registro · ') + dateText(ctx, event.date) + (time ? ' · ' + time : '') : closedTrip(trip) ? 'Etapa registrada pela agência' : 'Nenhum compromisso futuro registrado';
-      return `<a class="ops-attendance-row" href="${escape(href('viagem', trip.id))}"><span class="ops-attendance-main"><strong>${escape(trip.title || 'Atendimento')}</strong><span>${escape(trip.destination || 'Destino a confirmar')} · ${escape(dateText(ctx, trip.start))}</span></span><span class="ops-attendance-client">${escape(view.clientName(trip.client))}</span>${badge(trip.status || 'Etapa a definir')}<span class="ops-next-step"><strong>${escape(task)}</strong><span>${escape(when)}</span></span><span class="ops-row-arrow" aria-hidden="true">${svg(ctx, 'arrow')}</span></a>`;
-    }).join('')}</div><p class="ops-count">${rows.length} ${rows.length === 1 ? 'atendimento' : 'atendimentos'}</p>`;
+      const when = event ? (upcoming ? '' : 'Conferir registro · ') + dateText(ctx, event.date) + (time ? ' · ' + time : '') : '';
+      const title = trip.title || 'Atendimento';
+      const context = [view.clientName(trip.client), trip.destination || 'Destino a confirmar'];
+      if (!trip.datesPending && dateDay(trip.start) !== null) context.push(dateText(ctx, trip.start));
+      return `<a class="queue-row" href="${escape(href('viagem', trip.id))}">
+        <span class="ops-row-copy"><strong>${escape(title)}</strong><span>${escape(context.join(' · '))}</span></span>
+        ${badge(trip.status || 'Etapa a definir')}
+        <span class="queue-next"><strong>${escape(task)}</strong>${when ? `<span>${escape(when)}</span>` : ''}</span>
+        <span class="queue-arrow" aria-hidden="true">${svg(ctx, 'arrow')}</span>
+      </a>`;
+    }).join('')}</div><p class="queue-count">${rows.length} ${rows.length === 1 ? 'atendimento' : 'atendimentos'}</p>`;
   }
 
   function inbox(ctx) {
-    return `<section class="ops-page">${heading(ctx, 'Atendimentos', 'Cada cliente, sua viagem e o próximo passo.', 'new-attendance', 'Novo atendimento')}<div class="ops-toolbar"><label class="ops-search">${svg(ctx, 'search')}<input id="operations-search" type="search" placeholder="Buscar cliente ou destino" aria-label="Buscar atendimento por cliente ou destino" autocomplete="off"></label><div class="ops-filters" role="group" aria-label="Filtrar atendimentos">${[['all','Todos'],['commercial','Em negociação'],['confirmed','Confirmados']].map(([id, label]) => `<button type="button" class="ops-filter" data-action="operations-filter" data-id="${id}" aria-pressed="${id === 'all'}">${label}</button>`).join('')}</div></div><div class="ops-period-filters"><label>Viagens a partir de<input type="date" data-operations-option="from" value="${escape(ctx.options?.from||'')}"></label><label>Até<input type="date" data-operations-option="to" value="${escape(ctx.options?.to||'')}"></label><label>Ordem de cadastro<select data-operations-option="sort"><option value="newest">Mais recentes primeiro</option><option value="oldest" ${ctx.options?.sort==='oldest'?'selected':''}>Mais antigos primeiro</option></select></label></div><div id="operations-results" aria-live="polite">${inboxResults(ctx)}</div></section>`;
+    const filter = ctx.filter || 'all';
+    const stages = [['all','Todos'],['commercial','Em negociação'],['confirmed','Confirmados']];
+    return `<section class="ops-page queue-page">
+      <header class="desk-header"><h1>Atendimentos</h1><div class="queue-actions">
+        <button type="button" class="queue-intake" data-action="assistant-intake" title="Organizar uma conversa ou print">${svg(ctx, 'clip')}Organizar pedido</button>
+        ${button(ctx, 'new-attendance', 'Novo atendimento')}
+      </div></header>
+      <div class="queue-surface">
+        <div class="queue-tools"><label class="ops-search">${svg(ctx, 'search')}<input id="operations-search" type="search" value="${escape(ctx.query || '')}" placeholder="Buscar cliente ou destino" aria-label="Buscar atendimento por cliente ou destino" autocomplete="off"></label>
+          <div class="ops-filters" role="group" aria-label="Filtrar por etapa">${stages.map(([id, label]) => `<button type="button" class="ops-filter" data-action="operations-filter" data-id="${id}" aria-pressed="${id === filter}">${label}</button>`).join('')}</div>
+        </div>
+        <details class="queue-options"><summary>Período e ordem</summary><div class="queue-option-fields">
+          <label>Viagens a partir de<input type="date" data-operations-option="from" value="${escape(ctx.options?.from || '')}"></label>
+          <label>Até<input type="date" data-operations-option="to" value="${escape(ctx.options?.to || '')}"></label>
+          <label>Ordem de cadastro<select data-operations-option="sort"><option value="newest">Mais recentes primeiro</option><option value="oldest" ${ctx.options?.sort === 'oldest' ? 'selected' : ''}>Mais antigos primeiro</option></select></label>
+        </div></details>
+        <div id="operations-results" aria-live="polite">${inboxResults(ctx, ctx.query, filter)}</div>
+      </div>
+    </section>`;
   }
 
   function clientResults(ctx, query = '') {
