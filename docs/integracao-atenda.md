@@ -73,3 +73,9 @@ Respostas:
 - `415` faltou `Content-Type: application/json`. `413` corpo acima de 64 KB. `422` campo inválido (a mensagem diz qual). `429` limite por minuto.
 
 O atendimento entra como **Novo pedido**, com o cliente marcado como origem "Atenda". Nada é enviado ao cliente e nenhuma cotação é feita automaticamente.
+
+No portal, o pedido aparece:
+
+- em **Hoje → Prioridades**, como "Novo do Atenda", até a agência agendar o primeiro contato;
+- em **Atendimentos**, com a etiqueta Atenda e o filtro "Do Atenda";
+- na ficha do atendimento, com a data de recebimento e o botão **Abrir conversa** quando o `conversationUrl` foi enviado.

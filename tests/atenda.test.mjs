@@ -32,13 +32,14 @@ test('Atenda attendance creates client and pending trip once per conversation',(
   const trip=first.trip;
   assert.equal(trip.status,'Novo pedido');assert.equal(trip.datesPending,true);assert.equal(trip.travelersPending,true);
   assert.equal(trip.destination,'Lisboa');assert.match(trip.notes,/Casal, 10 dias em maio\.\nConversa no Atenda: https:\/\/atenda\.example\/c\/1/);
+  assert.equal(trip.atenda.conversationUrl,'https://atenda.example/c/1');
   assert.equal(first.client.phone,'5511988887777');assert.equal(first.client.email,'marina@example.com');assert.equal(first.client.origin,'Atenda');
   validateState({...JSON.parse(JSON.stringify(state))});
   const replay=applyAtendaAttendance(state,input,{uid});
   const trips=state.trips.length;assert.equal(replay.created,false);assert.equal(replay.trip.id,trip.id);assert.equal(state.trips.length,trips);
   const second=applyAtendaAttendance(state,{externalId:'conv-2',client:{name:'Marina',phone:'11988887777'},destination:'Porto',start:'2027-05-01',end:'2027-05-10',travelers:2},{uid});
   assert.equal(second.client.id,first.client.id,'existing client is matched by phone');
-  assert.equal(second.trip.datesPending,false);assert.equal(second.trip.travelers,2);
+  assert.equal(second.trip.atenda.conversationUrl,undefined);assert.equal(second.trip.datesPending,false);assert.equal(second.trip.travelers,2);
   for(const bad of [{},{externalId:'x y',client:{name:'A'}},{externalId:'a',client:{}},{externalId:'a',client:{name:'A'},start:'01/05/2027'},{externalId:'a',client:{name:'A'},start:'2027-05-10',end:'2027-05-01'},{externalId:'a',client:{name:'A'},travelers:0}])
     assert.throws(()=>applyAtendaAttendance(emptyState(),bad),e=>e.status===422||e.status===400);
 });
