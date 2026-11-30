@@ -78,3 +78,4 @@
 .atenda-key-row{display:flex;gap:8px;flex-wrap:wrap}
 .atenda-key-row input{flex:1 1 260px;min-width:0;font:12px ui-monospace,Consolas,monospace;padding:10px;border:1px solid #d9dfd9;border-radius:8px;background:#fff}
 .atenda-how{margin-top:12px;font-size:13px}.atenda-how summary{cursor:pointer;font-weight:600}.atenda-how p{margin:8px 0}
+.conn-atenda{display:flex;gap:16px;align-items:flex-start}.conn-atenda>div{flex:1;min-width:0}.conn-atenda-dot{flex:0 0 64px;width:64px;height:64px;border-radius:18px;object-fit:cover;background:#f3eefa}
