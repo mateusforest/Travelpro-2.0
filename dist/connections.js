@@ -54,7 +54,7 @@
     const admin = ctx.platformAdmin === true ? `<details class="conn-admin"><summary>Administração TravelPro</summary><div class="conn-admin-content"><p>Configuração técnica da plataforma. Registrar credenciais não confirma que o serviço está funcionando.</p><div class="conn-admin-actions">${[['openai','Configurar serviço de IA'],['operator','Configurar adaptador da operadora'],['whatsapp','Configurar WA-AKG']].map(([id, label]) => `<button class="conn-admin-button" type="button" data-action="backend-integration" data-id="${id}">${escape(label)}</button>`).join('')}</div></div></details>` : '';
     const atenda = `<section class="conn-section" aria-labelledby="conn-atenda-title">
       <div class="conn-section-heading"><h2 id="conn-atenda-title">Parceiros</h2></div>
-      <article class="conn-channel-card conn-atenda"><div><div class="conn-small-heading"><h3>Atenda</h3>${tag('Integração TravelPro')}</div><p>As conversas organizadas no Atenda viram atendimentos no TravelPro, com cliente, destino e pedido já preenchidos.</p><div data-atenda-root></div></div></article>
+      <article class="conn-channel-card conn-atenda"><img class="conn-atenda-dot" src="assets/atenda-dot.webp" width="64" height="64" alt="Dot, o assistente do Atenda"><div><div class="conn-small-heading"><h3>Atenda</h3>${tag('Integração TravelPro')}</div><p>As conversas organizadas no Atenda viram atendimentos no TravelPro, com cliente, destino e pedido já preenchidos.</p><div data-atenda-root></div></div></article>
     </section>`;
 
     return `<section class="conn-page">${header}${included}${channels}${atenda}${planned}${admin}</section>`;
