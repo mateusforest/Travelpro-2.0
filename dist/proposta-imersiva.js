@@ -29,3 +29,15 @@ function updateDepthControl(){toggle.setAttribute('aria-pressed',String(depth&&!
 toggle.addEventListener('click',()=>{depth=!depth;resetDepth();updateDepthControl();});
 hero.addEventListener('pointermove',event=>{if(!depth||reduced.matches||!finePointer.matches)return;depthX=event.clientX;depthY=event.clientY;if(depthFrame)return;depthFrame=requestAnimationFrame(()=>{depthFrame=0;const rect=hero.getBoundingClientRect();hero.style.setProperty('--x',((depthX-rect.left)/rect.width-.5)*12+'px');hero.style.setProperty('--y',((depthY-rect.top)/rect.height-.5)*8+'px');});},{passive:true});
 hero.addEventListener('pointerleave',resetDepth);reduced.addEventListener('change',updateDepthControl);updateDepthControl();
+
+// Parceria Atenda: o vídeo do Dot começa sem som; o botão liga e desliga o áudio.
+document.querySelectorAll("[data-partner-sound]").forEach(button=>{
+  const video=button.closest(".partner-media")?.querySelector("video");
+  if(!video)return;
+  button.addEventListener("click",()=>{
+    video.muted=!video.muted;
+    if(!video.muted)video.play().catch(()=>{});
+    button.setAttribute("aria-pressed",String(!video.muted));
+    button.textContent=video.muted?"Ativar som":"Desativar som";
+  });
+});
