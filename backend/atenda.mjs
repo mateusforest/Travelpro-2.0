@@ -80,7 +80,7 @@ export function applyAtendaAttendance(state,input,{now=new Date(),uid=randomUUID
     destination,origin:data.origin,start:data.start,end:data.end,datesPending:!datesKnown,
     travelers:data.travelers||1,travelersPending:!data.travelers,value:0,status:'Novo pedido',
     notes:(data.request+link).trim(),participants:[client.id],reservations:[],
-    atenda:{externalId:data.externalId,receivedAt:now.toISOString()}
+    atenda:{externalId:data.externalId,receivedAt:now.toISOString(),...(link?{conversationUrl:data.conversationUrl}:{})}
   };
   state.trips.push(trip);
   return {created:true,trip,client,newClient};

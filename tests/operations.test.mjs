@@ -216,3 +216,19 @@ test('birthdays recur annually without records and handle leap days and deleted 
  assert.equal(operations.calendarItems(ctx(state),'2028-02-29')[0].client,'leap');
  assert.equal(JSON.stringify(state),before);
 });
+
+test('requests received from Atenda stand out in priorities and can be filtered in the inbox', () => {
+  const state = base();
+  state.trips = [trip('atenda', 'Novo pedido', {atenda:{externalId:'conv-1', receivedAt:'2026-09-26T12:00:00.000Z'}}), trip('manual')];
+  const model = operations.model(ctx(state));
+  const atenda = model.allPriorities.find(p => p.id === 'atenda:atenda');
+  assert.equal(atenda.badge, 'Novo do Atenda');
+  assert.ok(!model.allPriorities.some(p => p.id === 'contact:atenda'), 'no duplicate contact priority');
+  assert.ok(model.allPriorities.indexOf(atenda) < model.allPriorities.findIndex(p => p.id === 'contact:manual'));
+  const filtered = operations.inboxResults(ctx(state), '', 'atenda');
+  assert.match(filtered, /Viagem atenda/);
+  assert.doesNotMatch(filtered, /Viagem manual/);
+  assert.match(filtered, /class="ops-source">Atenda</);
+  assert.match(operations.inbox(ctx(state)), /data-id="atenda"/);
+  assert.doesNotMatch(operations.inbox(ctx(base())), /data-id="atenda"/, 'filter only appears when there are Atenda requests');
+});

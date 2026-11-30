@@ -107,7 +107,8 @@
       // A dated, uncompleted event is already actionable, including a past event
       // shown above for review. Do not ask for another contact at the same time.
       const hasRecordedStep = events.some(event => event.trip === trip.id && dateDay(event.date) !== null);
-      if (!hasRecordedStep) priorities.push({id:'contact:' + trip.id, kind:'contact', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client), badge:'Definir próximo contato', tone:'neutral', href:href('viagem', trip.id), icon:'users', rank:2, distance:0});
+      if (!hasRecordedStep && trip.atenda) priorities.push({id:'atenda:' + trip.id, kind:'atenda', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client) + ' · Pedido recebido pelo Atenda', badge:'Novo do Atenda', tone:'warn', href:href('viagem', trip.id), icon:'users', rank:0.5, distance:0});
+      else if (!hasRecordedStep) priorities.push({id:'contact:' + trip.id, kind:'contact', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client), badge:'Definir próximo contato', tone:'neutral', href:href('viagem', trip.id), icon:'users', rank:2, distance:0});
     }
     priorities.sort((a, b) => a.rank - b.rank || a.distance - b.distance || a.title.localeCompare(b.title, 'pt-BR'));
     return {now:key, clients, trips, active, openBudgets, departures, allPriorities:priorities, priorities:priorities.slice(0, 6), priorityCount:priorities.length, noDate, noDateCount:noDate.length, clientName, nextEvent, previousEvent};
@@ -191,6 +192,7 @@
       if((options.from||options.to)&&(!trip.start||(options.from&&(trip.end||trip.start)<options.from)||(options.to&&trip.start>options.to)))return false;
       if (filter === 'commercial' && (closedTrip(trip) || confirmedTrip(trip))) return false;
       if (filter === 'confirmed' && !confirmedTrip(trip)) return false;
+      if (filter === 'atenda' && !trip.atenda) return false;
       return normalize([trip.title, trip.destination, view.clientName(trip.client)].join(' ')).includes(term);
     });
     rows.sort((a,b)=>{const at=Date.parse(a.createdAt)||0,bt=Date.parse(b.createdAt)||0;const order=bt-at||view.trips.indexOf(b)-view.trips.indexOf(a);return options.sort==='oldest'?-order:order;});
@@ -205,7 +207,7 @@
       const context = [view.clientName(trip.client), trip.destination || 'Destino a confirmar'];
       if (!trip.datesPending && dateDay(trip.start) !== null) context.push(dateText(ctx, trip.start));
       return `<a class="queue-row" href="${escape(href('viagem', trip.id))}">
-        <span class="ops-row-copy"><strong>${escape(title)}</strong><span>${escape(context.join(' · '))}</span></span>
+        <span class="ops-row-copy"><strong>${escape(title)}${trip.atenda ? ' <span class="ops-source">Atenda</span>' : ''}</strong><span>${escape(context.join(' · '))}</span></span>
         ${badge(trip.status || 'Etapa a definir')}
         <span class="queue-next"><strong>${escape(task)}</strong>${when ? `<span>${escape(when)}</span>` : ''}</span>
         <span class="queue-arrow" aria-hidden="true">${svg(ctx, 'arrow')}</span>
@@ -216,6 +218,7 @@
   function inbox(ctx) {
     const filter = ctx.filter || 'all';
     const stages = [['all','Todos'],['commercial','Em negociação'],['confirmed','Confirmados']];
+    if (list(ctx.state?.trips).some(trip => trip.atenda)) stages.push(['atenda','Do Atenda']);
     return `<section class="ops-page queue-page">
       <header class="desk-header"><h1>Atendimentos</h1><div class="queue-actions">
         <button type="button" class="queue-intake" data-action="assistant-intake" title="Organizar uma conversa ou print">${svg(ctx, 'clip')}Organizar pedido</button>
