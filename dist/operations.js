@@ -88,9 +88,30 @@
       }
     }
 
+    const followedTrips = new Set();
     for (const budget of openBudgets) {
       const value = validity(ctx, budget.validUntil || budget.valid, now, today);
       const base = {id:'budget:' + budget.id, kind:'budget', title:String(budget.name || 'Proposta'), href:href('orcamento', budget.id), icon:'doc'};
+      const urgent = value.known && (value.expired || value.days <= 2);
+      // After the proposal is sent, the next move is the agency's: adjust it when
+      // the client asked for changes, or ask for an answer after two quiet days.
+      if (!urgent && budget.trip && activeIds.has(budget.trip) && !events.some(event => event.trip === budget.trip && dateDay(event.date) !== null)) {
+        const status = normalize(budget.status);
+        const lastAt = event => list(budget.decisionHistory).filter(item => item?.event === event).map(item => Date.parse(item.at)).filter(Number.isFinite).pop();
+        const since = at => Number.isFinite(at) ? Math.max(0, Math.floor((now.getTime() - at) / DAY)) : null;
+        const days = n => n === 0 ? 'hoje' : n === 1 ? 'há 1 dia' : 'há ' + n + ' dias';
+        if (/^ajuste/.test(status)) {
+          const n = since(lastAt('adjustment'));
+          priorities.push({...base, id:'followup:' + budget.id, kind:'followup', detail:clientName(budget.client) + ' · Cliente pediu ajuste' + (n === null ? '' : ' ' + days(n)), badge:'Ajuste pedido', tone:'warn', rank:0.5, distance:-(n || 0)});
+          followedTrips.add(budget.trip);
+        } else if (/^aguardando aprov/.test(status)) {
+          const n = since(lastAt('sent') ?? Date.parse(budget.delivery?.at));
+          if (n !== null && n >= 2) {
+            priorities.push({...base, id:'followup:' + budget.id, kind:'followup', detail:clientName(budget.client) + ' · Enviada ' + days(n) + ', sem resposta registrada', badge:'Cobrar retorno', tone:'neutral', rank:1.5, distance:-n});
+            followedTrips.add(budget.trip);
+          }
+        }
+      }
       if (!value.known) {
         noDate.push({...base, detail:clientName(budget.client), badge:value.label, tone:'neutral'});
       } else if (value.expired || value.days <= 2) {
@@ -108,7 +129,7 @@
       // shown above for review. Do not ask for another contact at the same time.
       const hasRecordedStep = events.some(event => event.trip === trip.id && dateDay(event.date) !== null);
       if (!hasRecordedStep && trip.atenda) priorities.push({id:'atenda:' + trip.id, kind:'atenda', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client) + ' · Pedido recebido pelo Atenda', badge:'Novo do Atenda', tone:'warn', href:href('viagem', trip.id), icon:'users', rank:0.5, distance:0});
-      else if (!hasRecordedStep) priorities.push({id:'contact:' + trip.id, kind:'contact', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client), badge:'Definir próximo contato', tone:'neutral', href:href('viagem', trip.id), icon:'users', rank:2, distance:0});
+      else if (!hasRecordedStep && !followedTrips.has(trip.id)) priorities.push({id:'contact:' + trip.id, kind:'contact', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client), badge:'Definir próximo contato', tone:'neutral', href:href('viagem', trip.id), icon:'users', rank:2, distance:0});
     }
     // A WhatsApp conversation whose last message came from the customer is waiting
     // for the agency. Asking for a person outranks everything else.
