@@ -24,13 +24,13 @@ import * as visualItinerary from '../backend/visual-itinerary.mjs';
 import * as templateExtraction from '../backend/template-extraction.mjs';
 const initial=JSON.parse(readFileSync(new URL('../backend/initial-state.json',import.meta.url)));
 const analyzedDraft={name:'Clara Intake',email:'',phone:'',destination:'Lisboa',start:'',end:'',notes:'Hotel central.',travelers:null};
-async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false}={}){
-  const env={TRAVELPRO_PLATFORM_ADMIN_IDS:platformAdminIds,...(aiConfigured?{OPENAI_API_KEY:'fixture-openai-key',OPENAI_MODEL:'fixture-model'}:{})};
+async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false,metaConnections=null,encryptionKey=''}={}){
+  const env={TRAVELPRO_PLATFORM_ADMIN_IDS:platformAdminIds,...(encryptionKey?{TRAVELPRO_ENCRYPTION_KEY:encryptionKey}:{}),...(aiConfigured?{OPENAI_API_KEY:'fixture-openai-key',OPENAI_MODEL:'fixture-model'}:{})};
   const state=structuredClone(initial);state.agency='Agency A';
   let stored={data:structuredClone(state),version},writes=0;
   const calls=[],providerCalls=[];
   const db={from(table){const filters={};const q={select(){return q;},eq(k,v){filters[k]=v;return q;},order(){return q;},range(){return q;},maybeSingle(){return run();},single(){return run();},then(ok,bad){return run().then(ok,bad);}};
-    async function run(){calls.push({table,filters:{...filters}});if(table==='travelpro_state')return {data:structuredClone(stored),error:null};if(table==='travelpro_integrations')return {data:integrationConfigs[filters.service]?{config:structuredClone(integrationConfigs[filters.service]),secret:null}:null,error:null};throw Error('Unexpected table '+table);}return q;},
+    async function run(){calls.push({table,filters:{...filters}});if(table==='travelpro_state')return {data:structuredClone(stored),error:null};if(table==='travelpro_integrations'&&metaConnections&&!filters.workspace_id)return {data:structuredClone(metaConnections),error:null};if(table==='workspaces')return {data:{id:filters.id,name:'Agency A',type:'operations'},error:null};if(table==='travelpro_integrations')return {data:integrationConfigs[filters.service]?{config:structuredClone(integrationConfigs[filters.service]),secret:null}:null,error:null};throw Error('Unexpected table '+table);}return q;},
     async rpc(name,args){if(name==='travelpro_rate_limit'){if(args.p_key.endsWith(':travel-search'))assert.equal(args.p_key,'workspace:'+workspaceId+':travel-search');else assert.match(args.p_key,/^user-a:/);return {data:true,error:null};}assert.equal(name,'travelpro_save_state');assert.equal(args.p_workspace,workspaceId);if(args.p_version!==stored.version)return {error:{code:'40001'}};stored={data:structuredClone(args.p_data),version:stored.version+1};writes++;return {data:stored.version,error:null};}};
   const user={id:'user-a',email:'test@example.invalid',user_metadata:{name:'Test'}};
   db.storage={from(bucket){assert.equal(bucket,'travelpro-private');return {async upload(key,bytes,options){calls.push({bucket,key,options});if(/[^a-z0-9/_.-]/i.test(key))return {error:{message:'Invalid key'}};return {data:{path:key},error:null};},async createSignedUploadUrl(key,options){calls.push({bucket,key,options});return {data:{signedUrl:'https://example.supabase.co/storage/v1/object/upload/sign/'+key+'?token=test'},error:null};},async download(key){calls.push({bucket,key});return Object.hasOwn(storedFiles,key)?{data:new Blob([storedFiles[key]]),error:null}:{data:null,error:{message:'not found'}};}};}};
@@ -234,4 +234,18 @@ test('Atenda key is manager-only and inbound calls need a valid key',async()=>{
   const f=await fixture();
   assert.equal((await f.request('atenda/v1/ping','GET',undefined,{Authorization:''})).status,401);
   assert.equal((await f.request('atenda/v1/attendances','POST',{externalId:'a',client:{name:'A'}},{Authorization:'Bearer tp_atenda_'+'0'.repeat(32)+'_'+'a'.repeat(43)})).status,401);
+});
+
+test('Supabase Meta webhook hands the conversation to the team on request and reopens a concluded one',async()=>{
+ const key='ab'.repeat(32),appSecret='fixture-app-secret';
+ const seal=value=>{const iv=crypto.randomBytes(12),c=crypto.createCipheriv('aes-256-gcm',Buffer.from(key,'hex'),iv),body=Buffer.concat([c.update(JSON.stringify(value)),c.final()]);return Buffer.concat([iv,c.getAuthTag(),body]).toString('base64');};
+ const f=await fixture({encryptionKey:key,metaConnections:[{workspace_id:'agency-a',service:'whatsapp',config:{phoneId:'123456789'},secret:seal({appSecret,verifyToken:'fixture-verify'})}]});
+ const send=async(id,text)=>{const payload=({entry:[{changes:[{value:{metadata:{phone_number_id:'123456789'},contacts:[{wa_id:'5511988887777',profile:{name:'Cliente Meta'}}],messages:[{id,from:'5511988887777',timestamp:String(Math.floor(Date.now()/1000)),type:'text',text:{body:text}}]}}]}]});
+  return f.request('webhooks/whatsapp','POST',payload,{'x-hub-signature-256':'sha256='+crypto.createHmac('sha256',appSecret).update(JSON.stringify(payload)).digest('hex')});};
+ let res=await send('wamid.meta1','Quero falar com um atendente, por favor');assert.equal(res.status,200,await res.clone().text());
+ let thread=f.stored.data.whatsapp.threads.at(-1);assert.equal(thread.mode,'human');assert.equal(thread.channel,'live');assert.match(thread.events.at(-1),/atendimento humano/);
+ const closed=f.stored;closed.data.whatsapp.threads.at(-1).mode='closed';
+ res=await f.request('workspace','PUT',{version:closed.version,state:closed.data});assert.equal(res.status,200);
+ res=await send('wamid.meta2','Oi, voltei com outra dúvida');assert.equal(res.status,200);
+ thread=f.stored.data.whatsapp.threads.at(-1);assert.equal(thread.mode,'cos','a new message reopens a concluded conversation');assert.equal(thread.messages.length,2);
 });

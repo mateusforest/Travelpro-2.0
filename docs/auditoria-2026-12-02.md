@@ -48,6 +48,6 @@ Revisão de backend, portal, páginas públicas, organização do repositório e
 
 1. **Encerramento de sessão inativa no servidor** (`TRAVELPRO_SERVER_IDLE_ENFORCEMENT=true` na Vercel). A migração necessária já está aplicada. Hoje o tempo limite configurado pela agência só vale no navegador. Ativar exige mudar uma variável de produção.
 2. **Tabelas-base do Supabase:** `profiles`, `workspaces` e `workspace_members` não têm migração no repositório. A produção funciona, mas outro ambiente não pode ser montado só com o repositório. Para criar a migração, é preciso exportar o esquema atual do Supabase.
-3. **Webhook direto da Meta:** no modo Supabase, ele não detecta pedidos de "falar com atendente" nem reabre conversas encerradas, ao contrário do modo SQLite e do WA-AKG. Só importa se a agência usar a Meta direto em vez do WA-AKG.
+3. ~~**Webhook direto da Meta:** no modo Supabase, ele não detecta pedidos de "falar com atendente" nem reabre conversas encerradas.~~ Corrigido depois da auditoria: agora segue as mesmas regras do SQLite e do WA-AKG, com teste próprio.
 4. **Lançamentos de custo e comissão por viagem** podem ser editados por qualquer membro da agência, enquanto o catálogo financeiro exige gestor. Confirmar se é intencional.
 5. **Recursos que aparecem no portal, mas dependem de ativação comercial:** passagens aéreas (Duffel, ocultas), assinatura eletrônica (DocuSeal por agência), cobrança da assinatura TravelPro, Travel Match e Vuei.

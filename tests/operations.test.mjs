@@ -232,3 +232,28 @@ test('requests received from Atenda stand out in priorities and can be filtered 
   assert.match(operations.inbox(ctx(state)), /data-id="atenda"/);
   assert.doesNotMatch(operations.inbox(ctx(base())), /data-id="atenda"/, 'filter only appears when there are Atenda requests');
 });
+
+test('WhatsApp conversations waiting for the agency appear in priorities, with hand-off requests first', () => {
+  const state = base();
+  const at = minutes => now.getTime() - minutes * 60000;
+  state.whatsapp = {threads:[
+    {id:'human', name:'Bruno', mode:'human', lastInbound:at(5), messages:[{role:'customer', text:'Quero falar com um atendente'}]},
+    {id:'waiting', name:'Carla', mode:'cos', lastInbound:at(130), messages:[{role:'customer', text:'Tem pacote para Lisboa em maio?'}]},
+    {id:'answered', name:'Davi', mode:'cos', lastInbound:at(30), messages:[{role:'customer', text:'Oi'}, {role:'team', text:'Olá!'}]},
+    {id:'closed', name:'Eva', mode:'closed', lastInbound:at(10), messages:[{role:'customer', text:'Obrigada'}]},
+  ]};
+  state.trips = [trip('manual')];
+  const model = operations.model(ctx(state));
+  const ids = Array.from(model.allPriorities, p => p.id);
+  assert.equal(ids[0], 'whatsapp:human');
+  assert.ok(ids.includes('whatsapp:waiting'));
+  assert.ok(!ids.includes('whatsapp:answered') && !ids.includes('whatsapp:closed'));
+  const human = model.allPriorities[0], waiting = model.allPriorities.find(p => p.id === 'whatsapp:waiting');
+  assert.equal(human.badge, 'Pediu atendente');
+  assert.equal(human.href, '#whatsapp/human');
+  assert.equal(waiting.badge, 'Aguardando resposta');
+  assert.match(waiting.detail, /^há 2 h · “Tem pacote para Lisboa em maio\?”$/);
+  assert.ok(ids.indexOf('whatsapp:waiting') < ids.indexOf('contact:manual'));
+  assert.match(operations.today(ctx(state)), /Pediu atendente/);
+  assert.doesNotThrow(() => operations.model(ctx({...base(), whatsapp:{threads:[null, {id:'x'}, {id:'y', messages:[{role:'customer'}]}]}})));
+});
