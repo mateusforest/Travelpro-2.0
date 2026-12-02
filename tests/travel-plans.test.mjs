@@ -41,7 +41,7 @@ test('update and deletion require both current workspace version and current pla
 
 test('SQLite plan endpoints enforce sessions, CSRF, agency isolation and concurrent updates',async t=>{
  const directory=mkdtempSync(path.join(os.tmpdir(),'travelpro-plans-')),app=createApp({directory,dist:path.resolve('dist'),env:{TRAVELPRO_NATIVE_SEARCH:'false'}});
- await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+app.server.address().port;app.setOrigin(origin);t.after(()=>{app.close();rmSync(directory,{recursive:true,force:true});});
+ await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+app.server.address().port;app.setOrigin(origin);t.after(async()=>{await app.close();rmSync(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});});
  const client=()=>({cookie:'',csrf:'',async request(route,method='GET',body,extra={}){const res=await fetch(origin+'/api'+route,{method,headers:{Origin:origin,'Content-Type':'application/json',Cookie:this.cookie,'X-CSRF-Token':this.csrf,...extra},body:body===undefined?undefined:JSON.stringify(body)});if(res.headers.has('set-cookie'))this.cookie=res.headers.get('set-cookie').split(';')[0];const data=await res.json();if(data.csrf)this.csrf=data.csrf;return {status:res.status,...data};}});
  const a=client(),b=client(),anon=client();for(const [c,name]of [[a,'A'],[b,'B']])assert.equal((await c.request('/auth/register','POST',{agency:name,name,email:name+'@plans.test',password:'fixture-password-123'})).status,201);
  assert.equal((await anon.request('/travel-plans')).status,401);

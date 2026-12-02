@@ -68,9 +68,9 @@ export function receiveEvent(state,event,c,now=Date.now()){
  const remoteId='akg:'+c.sessionId+':'+String(m.key.id).slice(0,150);
  if(state.whatsapp.threads.some(t=>t.messages.some(x=>x.id===remoteId)))return {accepted:false};
  const phone=jid.split('@')[0],text=(typeof m.content==='string'?m.content:'').trim().slice(0,10000)||'[Mensagem não textual. Confira o arquivo no WhatsApp.]';
- let t=state.whatsapp.threads.find(t=>t.phone.replace(/\D/g,'')===phone&&t.provider==='wa-akg'&&t.gatewaySession===c.sessionId);
+ let t=state.whatsapp.threads.find(t=>String(t.phone||'').replace(/\D/g,'')===phone&&t.provider==='wa-akg'&&t.gatewaySession===c.sessionId);
  if(!t){t={id:randomUUID(),name:String(m.pushName||phone).slice(0,150),phone,provider:'wa-akg',gatewaySession:c.sessionId,channel:'live',mode:'cos',profile:{},messages:[],events:[],draft:''};state.whatsapp.threads.unshift(t);}
- if(state.whatsapp.config.autoLead){t.lead=true;if(!t.clientId){let client=state.clients.find(x=>x.phone.replace(/\D/g,'')===phone);if(!client){client={id:randomUUID(),name:t.name,phone,email:'',origin:'WhatsApp',tag:'Lead',notes:''};state.clients.push(client);}t.clientId=client.id;}}
+ if(state.whatsapp.config.autoLead){t.lead=true;if(!t.clientId){let client=state.clients.find(x=>String(x.phone||'').replace(/\D/g,'')===phone);if(!client){client={id:randomUUID(),name:t.name,phone,email:'',origin:'WhatsApp',tag:'Lead',notes:''};state.clients.push(client);}t.clientId=client.id;}}
  const ts=Number(m.messageTimestamp)*1000;t.lastInbound=Math.min(now,Number.isFinite(ts)&&ts>0?ts:now);t.draft='';
  t.messages.push({id:remoteId,role:'customer',text,time:new Date(t.lastInbound).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'})});
  if(/atendente|falar com (uma )?pessoa|humano/i.test(text)){t.mode='human';t.events.push('Solicitação de atendimento humano.');}else if(t.mode==='closed')t.mode='cos';

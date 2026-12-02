@@ -18,7 +18,7 @@ import {createClient} from '@supabase/supabase-js';
 import {createSupabaseServerClient,createSupabaseAdminClient,supabaseConfigured} from './clients.mjs';
 import {getUserAccessForUser,ensureAppAccessForUser,canManageWorkspace,resolvePostAuthPath} from './access.mjs';
 import seed from '../initial-state.json' with {type:'json'};
-import {fail,validateState,collections,salesFlow,itineraryModels,validateSalesTransition,operatorRequest,operatorResult} from '../validation.mjs';
+import {fail,validateState,salesFlow,itineraryModels,validateSalesTransition,operatorRequest,operatorResult} from '../validation.mjs';
 import {cosReply,remote,safeEndpoint,providerNames,connectionStatus} from '../providers.mjs';
 import {handleFinance,supabaseRepository} from '../finance-api.mjs';
 import {granatumStatus,runGranatum,connectGranatum} from '../granatum.mjs';
@@ -87,7 +87,10 @@ async function save(a,state,version){
 async function authFlow(path,request,data){
   const supabase=await createSupabaseServerClient();const origin=requestOrigin(request);
   const identity=createHash('sha256').update(clean(data.email,254).toLowerCase()).digest('hex');
-  const limited=await admin().rpc('travelpro_rate_limit',{p_key:path+':'+identity,p_limit:path==='auth/login'?10:5});dbError(limited.error);if(!limited.data)fail(429,'Muitas tentativas. Aguarde um minuto.');
+  // Limite por e-mail e por endereço de origem: quem testa muitas contas a partir do mesmo IP também é barrado.
+  const ip=(request.headers.get('x-real-ip')||request.headers.get('x-forwarded-for')||'').split(',')[0].trim();
+  const buckets=[[path+':'+identity,path==='auth/login'?10:5]];if(ip)buckets.push([path+':ip:'+createHash('sha256').update(ip).digest('hex'),path==='auth/login'?30:10]);
+  for(const [p_key,p_limit] of buckets){const limited=await admin().rpc('travelpro_rate_limit',{p_key,p_limit});dbError(limited.error);if(!limited.data)fail(429,'Muitas tentativas. Aguarde um minuto.');}
   if(path==='auth/login'){
     if(!clean(data.email)||typeof data.password!=='string'||data.password.length>256)fail(422,'Informe e-mail e senha.');
     const result=await supabase.auth.signInWithPassword({email:clean(data.email,254),password:data.password});
@@ -150,7 +153,7 @@ export async function handle(request){
   if(!['GET','HEAD'].includes(method)){
     if(request.headers.get('origin')!==requestOrigin(request))fail(403,'Origem não autorizada. Reabra o TravelPro neste endereço.');
     if(!request.headers.get('content-type')?.startsWith('application/json'))fail(415,'Formato de solicitação inválido.');
-    const raw=await request.text();if(Buffer.byteLength(raw)>4400000)fail(413,'Use um arquivo de até 3 MB ou reduza o conteúdo.');try{data=raw?JSON.parse(raw):{};}catch{fail(400,'Dados inválidos.');}
+    const raw=await request.text();if(Buffer.byteLength(raw)>4400000)fail(413,'Use um arquivo de até 3 MB ou reduza o conteúdo.');try{data=raw?JSON.parse(raw):{};}catch{fail(400,'Dados inválidos.');}if(data===null||typeof data!=='object')fail(400,'Dados inválidos.');
   }
   if(['auth/login','auth/register','auth/reset-request'].includes(path)&&method==='POST')return await authFlow(path,request,data);
   if(path==='auth/reset-confirm'&&method==='POST'){
@@ -284,7 +287,7 @@ export async function handle(request){
   if(path==='audit'&&method==='GET'){requireManager(a);const {data:events,error}=await a.db.from('travelpro_audit').select('action,created_at').eq('workspace_id',a.wid).order('created_at',{ascending:false}).limit(100);dbError(error);return json({events});}
   if(['payments','signatures','studio/generate'].includes(path))fail(501,'Esta integração depende da definição do provedor. Nenhuma operação externa foi realizada.');
   fail(404,'Rota não encontrada.');
- }catch(error){if(!error.status)console.error('TravelPro API:',error.code||error.name);return json({error:error.status?error.message:'Não foi possível concluir a operação. Tente novamente.'},error.status||500);}
+ }catch(error){if(error instanceof URIError)error.status=400,error.message='Endereço inválido.';if(!error.status)console.error('TravelPro API:',error.code||error.name);return json({error:error.status?error.message:'Não foi possível concluir a operação. Tente novamente.'},error.status||500);}
 }
 
 async function draft(a,threadId){const row=await workspace(a),thread=row.state.whatsapp.threads.find(t=>t.id===threadId);if(!thread)fail(404,'Conversa não encontrada.');if(thread.mode!=='cos')fail(409,'O agente está pausado neste atendimento.');const answer=await cosReply(await cfg(a,'openai'),thread.messages.map(m=>({role:m.role==='customer'?'user':'cos',text:m.text})),{agency:row.state.agency,traveler:thread.profile,instructions:row.state.whatsapp.config.instructions,agent:{name:row.state.whatsapp.config.name,tone:row.state.whatsapp.config.tone,welcome:row.state.whatsapp.config.welcome}});if(!answer)fail(503,'Conecte a IA para preparar respostas.');const latest=await workspace(a),current=latest.state.whatsapp.threads.find(t=>t.id===threadId);if(!current||current.mode!=='cos'||current.messages.at(-1)?.id!==thread.messages.at(-1)?.id)fail(409,'A conversa mudou. Gere a resposta novamente.');current.draft=answer;return {draft:answer,version:await save(a,latest.state,latest.version)};}
@@ -292,7 +295,7 @@ async function sendWhatsApp(a,input){
  await rate(a,'send',30);const row=await workspace(a),t=row.state.whatsapp.threads.find(t=>t.id===input.threadId),text=clean(input.text,4000),id=clean(input.requestId,100);
  if(!t||t.channel!=='live'||t.mode==='closed'||!text||!id)fail(422,'Escolha uma conversa real aberta e escreva a resposta.');const c=await cfg(a,'whatsapp');assertChannel(c,t);if(!isAKG(c)&&(!t.lastInbound||Date.now()-t.lastInbound>86400000))fail(422,'A janela de resposta terminou. O envio por template ainda não está integrado.');if(!connectionStatus('whatsapp',c).configured)fail(503,'WhatsApp não configurado.');
  const inserted=await a.db.from('travelpro_outbox').insert({workspace_id:a.wid,id});if(inserted.error?.code==='23505'){const old=await a.db.from('travelpro_outbox').select('status,remote_id').eq('workspace_id',a.wid).eq('id',id).single();dbError(old.error);return {status:old.data.status,remoteId:old.data.remote_id};}dbError(inserted.error);
- let remoteId;try{remoteId=await sendText(c,t.phone.replace(/\D/g,''),text);if(!remoteId)throw Error('unconfirmed');}catch(error){await a.db.from('travelpro_outbox').update({status:'unknown'}).eq('workspace_id',a.wid).eq('id',id);throw error;}
+ let remoteId;try{remoteId=await sendText(c,String(t.phone||'').replace(/\D/g,''),text);if(!remoteId)throw Error('unconfirmed');}catch(error){await a.db.from('travelpro_outbox').update({status:'unknown'}).eq('workspace_id',a.wid).eq('id',id);throw error;}
  // Do not repeat a provider send if a concurrent edit prevents saving the local history.
  for(let attempt=0;attempt<3;attempt++){try{const latest=await workspace(a),thread=latest.state.whatsapp.threads.find(x=>x.id===t.id);if(!thread)fail(409,'A mensagem foi enviada, mas a conversa foi removida.');if(!thread.messages.some(m=>m.id===remoteId))thread.messages.push({id:remoteId,role:'team',text,time:new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});thread.draft='';await save(a,latest.state,latest.version);break;}catch(error){if(error.status!==409||attempt===2){await a.db.from('travelpro_outbox').update({status:'sent_sync_pending',remote_id:remoteId}).eq('workspace_id',a.wid).eq('id',id);fail(409,'Mensagem enviada. O histórico precisa ser conciliado; não repita o envio.');}}}
  const updated=await a.db.from('travelpro_outbox').update({status:'sent',remote_id:remoteId}).eq('workspace_id',a.wid).eq('id',id);dbError(updated.error);return {status:'sent',remoteId};
@@ -300,15 +303,15 @@ async function sendWhatsApp(a,input){
 async function whatsappWebhook(request){
  const db=admin(),url=new URL(request.url);const {data:connections,error}=await db.from('travelpro_integrations').select('*').eq('service','whatsapp');dbError(error);
  if(request.method==='GET'){const token=url.searchParams.get('hub.verify_token');if(url.searchParams.get('hub.mode')!=='subscribe'||!token||!connections.some(c=>equal(decrypt(c.secret).verifyToken,token)))fail(403,'Verificação inválida.');return new ApiResponse(url.searchParams.get('hub.challenge')||'');}
- if(request.method!=='POST')fail(405,'Método não permitido.');const raw=await request.text();if(Buffer.byteLength(raw)>1000000)fail(413,'Evento muito grande.');let event;try{event=JSON.parse(raw);}catch{fail(400,'Evento inválido.');}
+ if(request.method!=='POST')fail(405,'Método não permitido.');const raw=await request.text();if(Buffer.byteLength(raw)>1000000)fail(413,'Evento muito grande.');let event;try{event=JSON.parse(raw);}catch{fail(400,'Evento inválido.');}if(!event||typeof event!=='object')fail(400,'Evento inválido.');
  for(const entry of event.entry||[])for(const change of entry.changes||[]){const value=change.value,connection=connections.find(c=>c.config.phoneId===value?.metadata?.phone_number_id);if(!connection)continue;const secret=decrypt(connection.secret);if(!secret.appSecret||!equal(request.headers.get('x-hub-signature-256'),'sha256='+createHmac('sha256',secret.appSecret).update(raw).digest('hex')))fail(403,'Assinatura do evento inválida.');
   const w=await db.from('workspaces').select('id,name,type').eq('id',connection.workspace_id).single();dbError(w.error);
   const a={db,wid:connection.workspace_id,user:{id:null,email:''},access:{workspace:w.data,membershipRole:'owner',profile:null}};
   for(const message of value.messages||[]){if(!message.id||!message.from)continue;
    for(let attempt=0;attempt<3;attempt++){try{const existing=await db.from('travelpro_state').select('data,version').eq('workspace_id',a.wid).maybeSingle();dbError(existing.error);if(!existing.data)fail(503,'Abra a agência uma vez antes de ativar o webhook.');const row={state:existing.data.data,version:existing.data.version};if(row.state.whatsapp.threads.some(t=>t.messages.some(m=>m.id===message.id)))break;
-     let t=row.state.whatsapp.threads.find(t=>t.phone.replace(/\D/g,'')===message.from);if(!t){t={id:randomUUID(),name:clean(value.contacts?.find(c=>c.wa_id===message.from)?.profile?.name)||message.from,phone:message.from,mode:'cos',channel:'live',profile:{},messages:[],events:[],draft:''};row.state.whatsapp.threads.push(t);}
+     let t=row.state.whatsapp.threads.find(t=>String(t.phone||'').replace(/\D/g,'')===message.from);if(!t){t={id:randomUUID(),name:clean(value.contacts?.find(c=>c.wa_id===message.from)?.profile?.name)||message.from,phone:message.from,mode:'cos',channel:'live',profile:{},messages:[],events:[],draft:''};row.state.whatsapp.threads.push(t);}
      if(row.state.whatsapp.config.autoLead)t.lead=true;
-     if(row.state.whatsapp.config.autoLead&&!t.clientId){let client=row.state.clients.find(c=>c.phone.replace(/\D/g,'')===message.from);if(!client){client={id:randomUUID(),name:t.name,phone:message.from,email:'',origin:'WhatsApp',tag:'Lead',notes:''};row.state.clients.push(client);}t.clientId=client.id;}
+     if(row.state.whatsapp.config.autoLead&&!t.clientId){let client=row.state.clients.find(c=>String(c.phone||'').replace(/\D/g,'')===message.from);if(!client){client={id:randomUUID(),name:t.name,phone:message.from,email:'',origin:'WhatsApp',tag:'Lead',notes:''};row.state.clients.push(client);}t.clientId=client.id;}
      t.lastInbound=Number(message.timestamp)*1000||Date.now();t.messages.push({id:message.id,role:'customer',text:clean(message.text?.body,10000)||'[Mensagem não textual recebida. Confira o WhatsApp.]',time:new Date(t.lastInbound).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})});await save(a,row.state,row.version);if(row.state.whatsapp.config.autoDraft&&t.mode==='cos'){const threadId=t.id;after(async()=>{try{await draft(a,threadId);}catch(error){console.error('TravelPro draft pending:',error.status||error.name);}});}break;
     }catch(error){if(error.status!==409||attempt===2)throw error;}}
   }
@@ -340,7 +343,7 @@ async function atendaInbound(request,path,method){
  if(!atendaKeyMatches(row.data?.config,parsed.key))denied();
  const limited=await db.rpc('travelpro_rate_limit',{p_key:'atenda:'+parsed.workspaceId,p_limit:60});dbError(limited.error);if(!limited.data)fail(429,'Muitas solicitações. Aguarde um minuto.');
  const a={db,wid:parsed.workspaceId,user:{id:null,email:''},access:{membershipRole:'owner',workspace:{id:parsed.workspaceId,type:'operations'}}};
- const touch=()=>db.from('travelpro_integrations').update({config:{...row.data.config,lastUsedAt:new Date().toISOString()}}).eq('workspace_id',a.wid).eq('service',ATENDA_SERVICE);
+ const touch=()=>db.from('travelpro_integrations').update({config:{...row.data.config,lastUsedAt:new Date().toISOString()}}).eq('workspace_id',a.wid).eq('service',ATENDA_SERVICE).eq('config->>keyHash',row.data.config.keyHash);
  if(path==='atenda/v1/ping'&&method==='GET'){const st=await db.from('travelpro_state').select('data').eq('workspace_id',a.wid).maybeSingle();dbError(st.error);await touch();return json({ok:true,agency:st.data?.data?.agency||''});}
  if(path==='atenda/v1/attendances'&&method==='POST'){
   if(!request.headers.get('content-type')?.startsWith('application/json'))fail(415,'Use application/json.');

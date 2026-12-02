@@ -1,78 +1,85 @@
 # Publicação do TravelPro
 
-## Vercel com Supabase
+## Como a produção funciona
 
-O projeto mantém as páginas de `dist/` e publica a função Node.js
-`api/index.mjs`. O `vercel.json` encaminha `/api/*` à função, que usa
-Supabase Auth, Postgres e o bucket privado `travelpro-private`.
-Não há SQLite nem arquivos persistentes no disco da Vercel.
+- A Vercel serve as páginas de `dist/` e a função Node.js `api/index.mjs`. O `vercel.json` encaminha `/api/*` para a função.
+- A função usa Supabase Auth, Postgres e o bucket privado `travelpro-private`. Não há SQLite nem arquivos em disco na Vercel.
+- O build roda `node scripts/verify-serverless-startup.mjs`, que só confirma que a função inicia. Não existe etapa de build do frontend.
+- **Deploy é manual.** Um push no GitHub não publica sozinho. Para publicar, faça o merge em `main` e crie um deploy de produção da Vercel a partir do commit de `main`.
 
-Configure Node.js 24, preset **Other** e as variáveis:
+## Publicar uma versão
 
-- `TRAVELPRO_PUBLIC_URL=https://www.usetravelpro.com`
-- `NEXT_PUBLIC_SUPABASE_URL`: URL do projeto Supabase existente.
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: chave pública desse projeto.
-- `SUPABASE_SERVICE_ROLE_KEY`: chave administrativa, usada somente no servidor.
+1. `npm test` e `npm run check` sem falhas.
+2. Se a versão traz migração nova, aplique-a no Supabase **antes** do deploy (veja a lista abaixo).
+3. Merge em `main` e deploy de produção da Vercel com o commit de `main`.
+4. Depois do deploy, confira:
+   - `GET /api/health` responde 200 com `storage: "supabase"`;
+   - `GET /api/auth/session` sem cookie responde 401 em JSON (nunca 404 nem HTML);
+   - a página alterada mostra a versão nova (os arquivos usam `?v=` para evitar cache antigo).
 
-As três variáveis do Supabase precisam estar disponíveis em Production
-e Preview. Em Preview, a API usa o endereço `VERCEL_URL` daquele deploy.
-Não configure `PUBLIC_ORIGIN` com endereço local na Vercel.
+Alterações nas variáveis da Vercel só valem depois de um novo deploy.
 
-As tabelas e funções adicionais estão documentadas em
-`supabase/migrations/20260911_travelpro_portal.sql`. No projeto Supabase
-conectado, elas já existem. Não é necessário recriar o banco ou as contas.
+## Variáveis de ambiente
 
-O novo financeiro acrescenta `20260917_finance.sql` e
-`20260918_finance_conflicts.sql`, nessa ordem. Ambas já foram aplicadas
-ao projeto conectado. Em outro ambiente, aplique-as antes de publicar
-esta versão. Veja [o guia financeiro](docs/financeiro.md) para migração e operação.
+Obrigatórias na Vercel (Production e Preview):
 
-Para o Granatum, aplicar `20260919_granatum.sql` e
-`20260921_granatum_opening.sql`, vincular a credencial
-à agência e publicar a API. Depois, aplicar `20260920_granatum_schedule.sql`
-para ativar a leitura periódica. O token fica no Vault, sem variável pública
-na Vercel. Veja [o guia da integração](docs/granatum.md).
+| Variável | Uso |
+|---|---|
+| `TRAVELPRO_PUBLIC_URL` | `https://www.usetravelpro.com` em produção. Em Preview, a API usa `VERCEL_URL`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Chave pública do projeto. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave administrativa, usada só no servidor. Nunca vai ao navegador. |
+| `TRAVELPRO_ENCRYPTION_KEY` | 64 caracteres hexadecimais. Necessária para guardar segredos de integrações. Nunca troque depois de ter segredos cifrados. |
 
-Em Supabase → Authentication → URL Configuration, use o domínio público
-como Site URL e permita o callback
-`https://www.usetravelpro.com/api/auth/callback`, inclusive com a consulta
-`?flow=recovery`, para confirmação de cadastro e recuperação de senha.
-Para desenvolvimento, permita também os callbacks no endereço local.
-Esses links usam PKCE: devem ser abertos no navegador que iniciou o fluxo.
+Opcionais:
 
-O login aceita as contas existentes do Supabase. A API verifica a identidade
-e a associação à agência em cada requisição, e mantém os tokens em cookies
-HttpOnly/SameSite. A chave administrativa nunca é enviada ao navegador.
+| Variável | Uso |
+|---|---|
+| `TRAVELPRO_PLATFORM_ADMIN_IDS` | IDs de usuários (separados por vírgula) que podem gerenciar integrações técnicas. Vazio = ninguém. |
+| `TRAVELPRO_SERVER_IDLE_ENFORCEMENT` | `true` encerra sessões inativas no servidor. Ative só depois de aplicar `20260929_session_activity.sql`. |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_OPERATIONS_MODEL` | IA do COS. Sem chave, o COS funciona em modo guiado. |
+| `TRAVELPRO_NATIVE_SEARCH` | `false` desliga os coletores de sites públicos (ligados por padrão). |
+| `GECKO_API_KEY`, `SEARCHAPI_API_KEY`, `SERPAPI_API_KEY` | Fontes de busca externas e pagas. |
+| `DUFFEL_ACCESS_TOKEN`, `DUFFEL_LIVE_AGENCY_IDS` | Passagens aéreas. Um token de teste só cria pedidos de teste. |
+| `TRAVELPRO_DOCUSEAL_WORKSPACES` | JSON `{"<id da agência>":"https://docuseal.exemplo.com/"}` com o DocuSeal de cada agência. |
+| `GRANATUM_API_TOKEN` | Usada só pelos scripts do Granatum. Na produção, o token fica no Vault do Supabase. |
 
-`TRAVELPRO_ENCRYPTION_KEY` é opcional para login, mas obrigatória para salvar
-segredos de integrações. Use 64 caracteres hexadecimais gerados aleatoriamente
-e preserve o mesmo valor em todos os deploys que compartilham o banco.
-Não troque essa chave se já houver segredos cifrados.
+Não configure `PUBLIC_ORIGIN` com endereço local na Vercel. `HOST`, `PORT`, `DATA_DIR`, `MASTER_KEY` e `RESET_EMAIL_*` valem só para o servidor local com SQLite.
 
-## Desenvolvimento local
+## Banco de dados
 
-1. Instale Node.js 24+ e execute `npm install`.
-2. Preencha as mesmas três variáveis do Supabase no `.env`.
-3. Mantenha `PUBLIC_ORIGIN` e `TRAVELPRO_PUBLIC_URL` no endereço local e
-   execute `npm start`.
+O projeto Supabase de produção já tinha as tabelas `profiles`, `workspaces` e `workspace_members` antes do TravelPro. As migrações deste repositório não as criam, e todas dependem de `public.workspaces`. Para montar outro ambiente, essas três tabelas precisam existir antes.
 
-Com as três variáveis preenchidas, o portal local acessa o mesmo Supabase.
-Com todas vazias, usa o SQLite local anterior. Configuração parcial causa
-erro explícito, para evitar que o servidor abra outra base silenciosamente.
-Contas do SQLite não se tornam contas Supabase automaticamente.
+Migrações, nesta ordem:
 
-## Verificação
+| Arquivo | O que faz |
+|---|---|
+| `20260911_travelpro_portal.sql` | Estado da agência, arquivos, integrações, auditoria e funções do portal. |
+| `20260917_finance.sql` | Financeiro. |
+| `20260918_finance_conflicts.sql` | Conflitos de edição no financeiro. |
+| `20260919_granatum.sql` | Integração Granatum. |
+| `20260921_granatum_opening.sql` | Saldos de abertura do Granatum. |
+| `20260920_granatum_schedule.sql` | Leitura periódica do Granatum. Aplique depois das duas anteriores e de vincular a credencial. |
+| `20260922_document_originals.sql` | Limite de 20 MB para PDFs originais no bucket privado. |
+| `20260929_session_activity.sql` | Atividade de sessão para encerrar sessões inativas. |
+| `20261129134808_air_orders.sql` | Ofertas e pedidos de passagens aéreas. |
 
-- `npm test`: testes isolados, sem alteração do Supabase real.
-- `npm run check`: sintaxe dos arquivos da aplicação.
-- `/api/health`: precisa retornar HTTP 200 e `storage: "supabase"`.
-- `npm run test:supabase:live`: com o servidor iniciado, cria duas contas
-  técnicas temporárias sem enviar e-mail, verifica login, sessão, dados,
-  isolamento, arquivos e logout, e remove os dados que criou.
-  `TEST_ORIGIN` permite executar essa verificação no domínio publicado.
+Todas já estão aplicadas no projeto de produção. Veja [o guia financeiro](docs/financeiro.md) e [o guia do Granatum](docs/granatum.md) para os detalhes dessas áreas.
 
-Depois do deploy, `/api/auth/session` sem cookie deve retornar 401 em JSON,
-e nunca 404 ou uma página HTML. Alterações nas variáveis da Vercel exigem
-um novo deploy. Limite de upload pelo portal: 3 MB no modo Supabase.
+## Autenticação
+
+Em Supabase → Authentication → URL Configuration:
+
+- Site URL: o domínio público.
+- Callbacks permitidos: `https://www.usetravelpro.com/api/auth/callback`, inclusive com `?flow=recovery`, e os equivalentes locais para desenvolvimento.
+
+Os links de confirmação e recuperação usam PKCE e precisam ser abertos no mesmo navegador que iniciou o fluxo. A API confere a identidade e a agência em cada requisição e guarda os tokens em cookies HttpOnly/SameSite.
+
+## Verificação ao vivo
+
+- `npm run test:supabase:live`: com o servidor rodando, cria duas contas técnicas temporárias (sem enviar e-mail), confere login, sessão, dados, isolamento entre agências, arquivos e logout, e apaga o que criou. `TEST_ORIGIN` aponta para outro endereço, como o domínio publicado.
+- `npm run test:native:live`: consulta as fontes públicas de busca.
+
+Limite de upload pelo portal: 3 MB no modo Supabase.
 
 Nunca envie `.env`, `data/`, bancos ou chaves privadas ao GitHub.
