@@ -5,6 +5,7 @@ import {randomBytes,randomUUID,createHash,timingSafeEqual} from 'node:crypto';
 import {fail} from './validation.mjs';
 
 export const ATENDA_SERVICE='atenda';
+export const ATENDA_DAILY_LIMIT=300;
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const KEY=/^tp_atenda_([a-f0-9]{32})_([A-Za-z0-9_-]{43})$/;
 const DATE=/^\d{4}-\d{2}-\d{2}$/;
@@ -65,6 +66,9 @@ export function applyAtendaAttendance(state,input,{now=new Date(),uid=randomUUID
   const data=validateAtendaAttendance(input);
   const existing=state.trips.find(t=>t.atenda?.externalId===data.externalId);
   if(existing)return {created:false,trip:existing,client:state.clients.find(c=>c.id===existing.client)};
+  // Uma chave vazada não pode lotar a agência: no máximo ATENDA_DAILY_LIMIT pedidos novos em 24 horas.
+  const since=now.getTime()-864e5;
+  if(state.trips.filter(t=>t.atenda&&Date.parse(t.atenda.receivedAt)>since).length>=ATENDA_DAILY_LIMIT)fail(429,"Limite diário de pedidos do Atenda atingido. Tente novamente amanhã ou fale com o suporte do TravelPro.");
   let client=state.clients.find(c=>!c.deletedAt&&(samePhone(digits(c.phone),data.phone)||(data.email&&String(c.email||'').toLowerCase()===data.email)));
   const newClient=!client;
   if(newClient){

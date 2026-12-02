@@ -1,6 +1,8 @@
-# TravelPro — backend local
+# TravelPro — backend
 
-Esta versão usa o portal existente com servidor Node.js 24+, SQLite e arquivos privados em disco. Não precisa instalar dependências npm. A configuração desta instalação usa http://127.0.0.1:4174 (a porta anterior estava ocupada por outra prévia). O padrão do código é 4173; .env define a porta em uso.
+A produção roda na Vercel com Supabase (`backend/supabase/app.mjs`); veja [DEPLOY.md](DEPLOY.md). Este documento descreve a API, a segurança e as integrações, e o modo local com SQLite (`backend/app.mjs`), usado quando as variáveis do Supabase ficam vazias.
+
+O modo local usa Node.js 24+, SQLite e arquivos privados em disco. Rode `npm install` uma vez: leitura de PDF/Word, geração de PDF e a busca de hotéis usam dependências do npm. A porta padrão é 4173 (`PORT` no `.env`).
 
 ## Primeiro acesso
 
@@ -70,6 +72,13 @@ Configure RESET_EMAIL_URL e RESET_EMAIL_KEY no ambiente. O gateway HTTPS recebe 
 - GET /api/integrations; PUT /api/integrations/:service
 - POST /api/cos/chat, /api/ai/itinerary, /api/ai/campaign, /api/operator/quote, /api/whatsapp/draft, /api/whatsapp/send
 - GET/POST /api/webhooks/whatsapp; GET /api/audit; GET /api/health
+- Cotação e busca: /api/travel-search, /api/travel-search/providers, /api/travel-plans, /api/exchange, /api/air/*
+- Propostas e documentos: /api/proposals/preview, /api/proposals/send, /api/templates/extract, /api/templates/upload, /api/templates/visual, /api/signatures/access
+- Financeiro: /api/finance/*, /api/finance/granatum/*
+- COS e WhatsApp: /api/cos/intake/*, /api/cos/documents/organize, /api/whatsapp/session, /api/webhooks/wa-akg/:id
+- Atenda: /api/atenda/key (gestor da agência) e /api/atenda/v1/* (chave do parceiro); contrato em [docs/integracao-atenda.md](docs/integracao-atenda.md)
+
+`/api/records/*` existe só no modo SQLite. No modo Supabase, a recuperação de senha usa o e-mail do próprio Supabase e ignora `RESET_EMAIL_*`.
 
 Escritas autenticadas exigem cookie de sessão, Origin igual ao PUBLIC_ORIGIN, Content-Type application/json e X-CSRF-Token devolvido pela sessão. Arquivos e dados são autorizados no servidor por agência. O estado operacional é um documento JSON por agência dentro do SQLite, com versão e validações de relacionamentos, valores e limites. Essa escolha preserva a interface e seus fluxos; separar em tabelas por entidade é uma evolução para consultas e escala maiores.
 
@@ -77,10 +86,10 @@ Escritas autenticadas exigem cookie de sessão, Origin igual ao PUBLIC_ORIGIN, C
 
 `data/` contém dados reais e segredos cifrados. Nunca publique, versione ou coloque essa pasta em dist. Para backup consistente, pare o servidor e copie a pasta data inteira, incluindo a chave mestra e uploads; depois reinicie. Se usar MASTER_KEY externa, faça backup dela separadamente. Teste restauração antes de usar em produção.
 
-O projeto ainda é uma aplicação local. O Site publicado anteriormente continua sendo a versão estática; publicar apenas dist não publica este backend. Hospedagem futura exige servidor Node com disco persistente e HTTPS, ou migração deliberada para Worker/D1/R2 e autenticação compatível. Não houve publicação ou migração do Site nesta etapa.
+O modo SQLite serve para desenvolvimento e prévias. A produção não usa SQLite.
 
 ## Limites restantes
 
-Não estão implementados: MFA, convite e permissões de equipe, verificação de e-mail, plano/cobrança recorrente real, assinatura eletrônica, geração de imagens/vídeos, emissão/reserva e conversão automática de PDF/Word. Os planos e as frentes Travel Match/Vuei continuam sendo demonstrações. Operações financeiras internas registram lançamentos; não movimentam dinheiro.
+Não estão implementados: MFA, convite e permissões de equipe, cobrança recorrente real da assinatura e geração de vídeos. Assinatura eletrônica depende de um DocuSeal configurado por agência; emissão aérea pela Duffel está pronta, mas oculta no portal até a ativação comercial. Operações financeiras internas registram lançamentos; não movimentam dinheiro.
 
 Antes de operação pública: homologar provedores, HTTPS, política de cadastro e convites, backups restauráveis, monitoramento e limites por plano. As conexões externas não foram testadas com chaves reais. Os testes usam bancos temporários isolados e mensagens de webhook sintéticas, sem enviar mensagens a pessoas.

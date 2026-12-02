@@ -45,3 +45,18 @@ test('Vercel adapter restores rewritten API path and preserves independent cooki
     for(const error of [new SyntaxError('Invalid JSON'),Object.assign(new Error('Invalid JSON'),{statusCode:400})]){const malformed={...req};Object.defineProperty(malformed,'body',{get(){throw error;}});await module.namespace.default(malformed,res);assert.equal(res.statusCode,400);assert.equal(calls,1);assert.deepEqual(res.body,{error:'Dados inválidos.'});}
   }finally{for(const [key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;}
 });
+
+test('Vercel adapter passes webhook bodies byte for byte so signatures over escaped JSON still match',async()=>{
+  const saved=Object.fromEntries(['VERCEL','VERCEL_ENV','TRAVELPRO_PUBLIC_URL'].map(k=>[k,process.env[k]]));
+  Object.assign(process.env,{VERCEL:'1',VERCEL_ENV:'production',TRAVELPRO_PUBLIC_URL:'https://www.usetravelpro.com'});
+  try{
+    const raw='{"text":"Ol\u00e1","url":"https:\/\/x"}';let received;
+    const imports={'./app.mjs':{async handle(request){received=await request.text();return runtime.ApiResponse.json({ok:true});}},'./runtime.mjs':runtime};
+    const module=new vm.SourceTextModule(readFileSync(new URL('../backend/supabase/node-handler.mjs',import.meta.url),'utf8'));
+    await module.link(async name=>{const values=imports[name];return new vm.SyntheticModule(Object.keys(values),function(){for(const [key,value] of Object.entries(values))this.setExport(key,value);});});await module.evaluate();
+    const req={url:'/api/webhooks/whatsapp',method:'POST',headers:{host:'www.usetravelpro.com','content-type':'application/json'},body:JSON.parse(raw),async *[Symbol.asyncIterator](){yield Buffer.from(raw);}};
+    const res={setHeader(){},end(){}};
+    await module.namespace.default(req,res);
+    assert.equal(res.statusCode,200);assert.equal(received,raw,'the handler sees the original bytes, not JSON.stringify of the parsed body');
+  }finally{for(const [key,value]of Object.entries(saved))if(value===undefined)delete process.env[key];else process.env[key]=value;}
+});

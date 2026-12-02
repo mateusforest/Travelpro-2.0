@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createApp} from '../backend/app.mjs';
-import {newAtendaKey,readAtendaKey,atendaKeyMatches,atendaStatus,applyAtendaAttendance} from '../backend/atenda.mjs';
+import {newAtendaKey,readAtendaKey,atendaKeyMatches,atendaStatus,applyAtendaAttendance,ATENDA_DAILY_LIMIT} from '../backend/atenda.mjs';
 import {validateState} from '../backend/validation.mjs';
 
 const wid='3f2a9c1e-5b7d-4e8f-a1c2-d3e4f5a6b7c8';
@@ -75,4 +75,23 @@ test('SQLite: agency generates, uses and revokes its Atenda key',async t=>{
   assert.equal((await partner('/atenda/v1/ping','GET',undefined,rotated)).status,200);
   assert.equal((await call('/atenda/key','DELETE',{})).data.active,false);
   assert.equal((await partner('/atenda/v1/ping','GET',undefined,rotated)).status,401);
+});
+
+test('a leaked Atenda key cannot flood the agency: new requests are capped per 24 hours',()=>{
+  const state=emptyState(),now=new Date('2027-01-10T12:00:00Z');let n=0;const uid=()=>'cap'+(++n);
+  const client={id:'c-cap',name:'Cliente',phone:'',email:''};state.clients.push(client);
+  for(let i=0;i<ATENDA_DAILY_LIMIT;i++)state.trips.push({id:'t'+i,client:client.id,title:'x',destination:'x',travelers:1,value:0,datesPending:true,atenda:{externalId:'old-'+i,receivedAt:new Date(now.getTime()-3600e3).toISOString()}});
+  assert.throws(()=>applyAtendaAttendance(state,{externalId:'over',client:{name:'Novo'}},{now,uid}),e=>e.status===429);
+  assert.equal(applyAtendaAttendance(state,{externalId:'old-1',client:{name:'Novo'}},{now,uid}).created,false,'replays still answer while capped');
+  for(const t of state.trips)t.atenda.receivedAt=new Date(now.getTime()-25*3600e3).toISOString();
+  assert.equal(applyAtendaAttendance(state,{externalId:'next-day',client:{name:'Novo'}},{now,uid}).created,true);
+});
+
+test('SQLite API answers 400, not 500, for a JSON null body or a malformed path',async t=>{
+  const app=createApp({directory:mkdtempSync(path.join(os.tmpdir(),'travelpro-null-')),dist:path.resolve('dist'),env:{}});
+  await new Promise(r=>app.server.listen(0,'127.0.0.1',r));t.after(()=>app.close());
+  const origin='http://127.0.0.1:'+app.server.address().port;app.setOrigin(origin);
+  const login=await fetch(origin+'/api/auth/login',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'null'});
+  assert.equal(login.status,400);
+  assert.equal((await fetch(origin+'/%E0%A4%A')).status,400);
 });
