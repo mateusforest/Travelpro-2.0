@@ -5,6 +5,7 @@ import {handleAir} from '../air-service.mjs';
 import {supabaseAirStore} from '../air-store.mjs';
 import {ATENDA_SERVICE,newAtendaKey,readAtendaKey,atendaKeyMatches,atendaStatus,applyAtendaAttendance,atendaResult} from '../atenda.mjs';
 import {ecosystemTargets,ecosystemPayload,issueEcosystemCode,redeemEcosystemCode} from '../ecosystem.mjs';
+import {grupoMfAuthorized,grupoMfReport} from '../grupo-mf-report.mjs';
 import {visualItinerary} from '../visual-itinerary.mjs';
 import {exchangeRates} from '../exchange.mjs';
 import {extractTemplate} from '../template-extraction.mjs';
@@ -131,6 +132,12 @@ export async function handle(request){
     if(!supabaseConfigured())fail(503,'Configure a conexão com o Supabase no servidor.');
     const probe=await admin().from('travelpro_state').select('workspace_id').limit(1);dbError(probe.error);
     return json({ok:true,storage:'supabase',version:3});
+  }
+  if(path==='grupo-mf/relatorio'&&method==='GET'){
+    const allowed=grupoMfAuthorized(request.headers.get('authorization'));
+    if(allowed===null)fail(503,'Relatório indisponível.');if(!allowed)fail(401,'Acesso não autorizado.');
+    if(!supabaseConfigured())fail(503,'Configure a conexão com o Supabase no servidor.');
+    try{return json(await grupoMfReport(admin()));}catch(error){dbError(error);throw error;}
   }
   if(path==='auth/callback'&&method==='GET')return await callback(request);
   if(path.startsWith('webhooks/wa-akg/'))return await akgWebhook(request,path.split('/')[2]);
