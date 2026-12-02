@@ -257,3 +257,31 @@ test('WhatsApp conversations waiting for the agency appear in priorities, with h
   assert.match(operations.today(ctx(state)), /Pediu atendente/);
   assert.doesNotThrow(() => operations.model(ctx({...base(), whatsapp:{threads:[null, {id:'x'}, {id:'y', messages:[{role:'customer'}]}]}})));
 });
+test('sent proposals without an answer ask for follow-up, and requested adjustments come first', () => {
+  const state = base();
+  const daysAgo = n => new Date(now.getTime() - n * 86400000).toISOString();
+  const sent = (id, n, extra = {}) => ({id, trip:id, client:'c1', name:'Proposta ' + id, status:'Aguardando aprovação', validUntil:'2026-10-30', decisionHistory:[{event:'sent', at:daysAgo(n), source:'agency'}], ...extra});
+  state.trips = ['quiet', 'recent', 'adjust', 'scheduled', 'expiring'].map(id => trip(id, 'Proposta enviada'));
+  state.budgets = [
+    sent('quiet', 3),
+    sent('recent', 1),
+    {...sent('adjust', 4), status:'Ajuste solicitado', decisionHistory:[{event:'sent', at:daysAgo(5)}, {event:'adjustment', at:daysAgo(1)}]},
+    sent('scheduled', 6),
+    sent('expiring', 6, {validUntil:'2026-09-27'}),
+  ];
+  state.events = [{id:'call', trip:'scheduled', title:'Ligar para a cliente', date:'2026-09-30', time:'10:00'}];
+  const model = operations.model(ctx(state));
+  const byId = id => model.allPriorities.find(p => p.id === id);
+  const quiet = byId('followup:quiet'), adjust = byId('followup:adjust');
+  assert.equal(quiet.badge, 'Cobrar retorno');
+  assert.equal(quiet.href, '#orcamento/quiet');
+  assert.match(quiet.detail, /Enviada há 3 dias, sem resposta registrada$/);
+  assert.equal(adjust.badge, 'Ajuste pedido');
+  assert.match(adjust.detail, /Cliente pediu ajuste há 1 dia$/);
+  assert.ok(model.allPriorities.indexOf(adjust) < model.allPriorities.indexOf(quiet));
+  assert.ok(!byId('followup:recent'), 'two quiet days before asking for an answer');
+  assert.ok(!byId('followup:scheduled'), 'a scheduled contact is already the next step');
+  assert.ok(!byId('followup:expiring') && byId('budget:expiring'), 'validity warning wins over follow-up');
+  assert.ok(!byId('contact:quiet') && !byId('contact:adjust'), 'no duplicate contact priority for the same trip');
+  assert.ok(byId('contact:recent'), 'a recent proposal keeps the usual next-contact prompt');
+});
