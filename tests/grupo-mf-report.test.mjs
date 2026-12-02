@@ -55,3 +55,16 @@ test('uma falha do banco não vira um relatório com zeros', async () => {
     then(resolve) { resolve({count: null, data: null, error: {code: 'PGRST301', message: 'falha'}}); }})};
   await assert.rejects(grupoMfReport(db), {message: 'falha'});
 });
+
+test('uma tabela ausente tira só o número dela do relatório', async () => {
+  const db = {from(table) { return {select() { return this; }, gte() { return this; }, limit() { return this; },
+    then(resolve) { resolve(table === 'travelpro_session_activity' ? {data: null, count: null, error: {code: 'PGRST205', message: 'tabela ausente'}} : {data: [], count: 4, error: null}); }}; }};
+  const report = await grupoMfReport(db, Date.parse('2026-12-02T12:00:00Z'));
+  assert.deepEqual(report.metrics, {companies: 4, activeCompanies30d: 4, financeEntries: 4});
+});
+
+test('sem nenhuma tabela o relatório falha em vez de vir vazio', async () => {
+  const db = {from: () => ({select() { return this; }, gte() { return this; }, limit() { return this; },
+    then(resolve) { resolve({data: null, count: null, error: {code: '42P01', message: 'tabela ausente'}}); }})};
+  await assert.rejects(grupoMfReport(db), /Nenhuma tabela/);
+});
