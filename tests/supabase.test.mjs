@@ -22,6 +22,7 @@ import * as intake from '../backend/intake.mjs';
 import * as proposalDelivery from '../backend/proposal-delivery.mjs';
 import * as visualItinerary from '../backend/visual-itinerary.mjs';
 import * as templateExtraction from '../backend/template-extraction.mjs';
+import * as grupoMfReport from '../backend/grupo-mf-report.mjs';
 const initial=JSON.parse(readFileSync(new URL('../backend/initial-state.json',import.meta.url)));
 const analyzedDraft={name:'Clara Intake',email:'',phone:'',destination:'Lisboa',start:'',end:'',notes:'Hotel central.',travelers:null};
 async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false,metaConnections=null,encryptionKey=''}={}){
@@ -43,6 +44,7 @@ async function fixture({role='owner',workspaceId='agency-a',version=1,platformAd
     '../docuseal.mjs':{docusealAccess:wid=>docusealAccess(wid,env)},
     '../air-service.mjs':{handleAir},'../air-store.mjs':{supabaseAirStore},'../atenda.mjs':atenda,
     "../ecosystem.mjs":ecosystem,
+    '../grupo-mf-report.mjs':grupoMfReport,
     '../exchange.mjs':{exchangeRates:async()=>({rates:{BRL:1,USD:5,EUR:6},dates:{USD:'2026-10-01',EUR:'2026-10-01'},stale:false})},
     '../template-extraction.mjs':templateExtraction,
     '../visual-itinerary.mjs':visualItinerary,
@@ -63,6 +65,7 @@ async function fixture({role='owner',workspaceId='agency-a',version=1,platformAd
   return {request,state,calls,providerCalls,get writes(){return writes;},get stored(){return structuredClone(stored);}};
 }
 test('authenticated workspace queries are scoped to the selected agency',async()=>{const f=await fixture();const res=await f.request('workspace');assert.equal(res.status,200);assert.equal((await res.json()).state.agency,'Agency A');assert.ok(f.calls.length>1);assert.ok(f.calls.every(c=>c.filters.workspace_id==='agency-a'));});
+test('Grupo MF report stays closed without a configured key and never reaches the database',async()=>{const f=await fixture();const res=await f.request('grupo-mf/relatorio','GET',undefined,{Authorization:'Bearer '+'x'.repeat(48)});assert.equal(res.status,503);assert.equal(f.calls.length,0);});
 test('user without workspace cannot reach database',async()=>{const f=await fixture({workspaceId:null});const res=await f.request('workspace');assert.equal(res.status,403);assert.equal(f.calls.length,0);});
 test('Supabase travel search is scoped to an authenticated workspace and never persists supplier results',async()=>{
   const denied=await fixture({workspaceId:null});
