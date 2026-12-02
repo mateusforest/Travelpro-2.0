@@ -24,14 +24,14 @@ import * as visualItinerary from '../backend/visual-itinerary.mjs';
 import * as templateExtraction from '../backend/template-extraction.mjs';
 const initial=JSON.parse(readFileSync(new URL('../backend/initial-state.json',import.meta.url)));
 const analyzedDraft={name:'Clara Intake',email:'',phone:'',destination:'Lisboa',start:'',end:'',notes:'Hotel central.',travelers:null};
-async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false,metaConnections=null,encryptionKey=''}={}){
+async function fixture({role='owner',workspaceId='agency-a',version=1,platformAdminIds='',aiConfigured=false,integrationConfigs={},storedFiles={},connectHarness=false,metaConnections=null,encryptionKey='',signUpError=null}={}){
   const env={TRAVELPRO_PLATFORM_ADMIN_IDS:platformAdminIds,...(encryptionKey?{TRAVELPRO_ENCRYPTION_KEY:encryptionKey}:{}),...(aiConfigured?{OPENAI_API_KEY:'fixture-openai-key',OPENAI_MODEL:'fixture-model'}:{})};
   const state=structuredClone(initial);state.agency='Agency A';
   let stored={data:structuredClone(state),version},writes=0;
   const calls=[],providerCalls=[];
   const db={from(table){const filters={};const q={select(){return q;},eq(k,v){filters[k]=v;return q;},order(){return q;},range(){return q;},maybeSingle(){return run();},single(){return run();},then(ok,bad){return run().then(ok,bad);}};
     async function run(){calls.push({table,filters:{...filters}});if(table==='travelpro_state')return {data:structuredClone(stored),error:null};if(table==='travelpro_integrations'&&metaConnections&&!filters.workspace_id)return {data:structuredClone(metaConnections),error:null};if(table==='workspaces')return {data:{id:filters.id,name:'Agency A',type:'operations'},error:null};if(table==='travelpro_integrations')return {data:integrationConfigs[filters.service]?{config:structuredClone(integrationConfigs[filters.service]),secret:null}:null,error:null};throw Error('Unexpected table '+table);}return q;},
-    async rpc(name,args){if(name==='travelpro_rate_limit'){if(args.p_key.endsWith(':travel-search'))assert.equal(args.p_key,'workspace:'+workspaceId+':travel-search');else assert.match(args.p_key,/^user-a:/);return {data:true,error:null};}assert.equal(name,'travelpro_save_state');assert.equal(args.p_workspace,workspaceId);if(args.p_version!==stored.version)return {error:{code:'40001'}};stored={data:structuredClone(args.p_data),version:stored.version+1};writes++;return {data:stored.version,error:null};}};
+    async rpc(name,args){if(name==='travelpro_rate_limit'){if(args.p_key.startsWith('auth/'))return {data:true,error:null};if(args.p_key.endsWith(':travel-search'))assert.equal(args.p_key,'workspace:'+workspaceId+':travel-search');else assert.match(args.p_key,/^user-a:/);return {data:true,error:null};}assert.equal(name,'travelpro_save_state');assert.equal(args.p_workspace,workspaceId);if(args.p_version!==stored.version)return {error:{code:'40001'}};stored={data:structuredClone(args.p_data),version:stored.version+1};writes++;return {data:stored.version,error:null};}};
   const user={id:'user-a',email:'test@example.invalid',user_metadata:{name:'Test'}};
   db.storage={from(bucket){assert.equal(bucket,'travelpro-private');return {async upload(key,bytes,options){calls.push({bucket,key,options});if(/[^a-z0-9/_.-]/i.test(key))return {error:{message:'Invalid key'}};return {data:{path:key},error:null};},async createSignedUploadUrl(key,options){calls.push({bucket,key,options});return {data:{signedUrl:'https://example.supabase.co/storage/v1/object/upload/sign/'+key+'?token=test'},error:null};},async download(key){calls.push({bucket,key});return Object.hasOwn(storedFiles,key)?{data:new Blob([storedFiles[key]]),error:null}:{data:null,error:{message:'not found'}};}};}};
   const access={workspace:workspaceId?{id:workspaceId,name:'Agency A',type:'operations'}:null,membershipRole:role,profile:null};
@@ -49,7 +49,7 @@ async function fixture({role='owner',workspaceId='agency-a',version=1,platformAd
     '../cos-support.mjs':cosSupport,
     'node:crypto':crypto,'./runtime.mjs':{ApiResponse,after:()=>{},cookies:async()=>({get:()=>undefined,delete:key=>calls.push({deletedCookie:key})})},
     '@supabase/supabase-js':{createClient:()=>{throw Error('Unexpected external auth');}},
-    './clients.mjs':{createSupabaseServerClient:async()=>({auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{access_token:'header.'+Buffer.from(JSON.stringify({session_id:'session-a'})).toString('base64url')+'.signature'}}}),signOut:async options=>{calls.push({signOut:options});return {error:null};}}}),createSupabaseAdminClient:()=>db,supabaseConfigured:()=>true},
+    './clients.mjs':{createSupabaseServerClient:async()=>({auth:{signUp:async()=>({data:{user:null,session:null},error:signUpError}),getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{access_token:'header.'+Buffer.from(JSON.stringify({session_id:'session-a'})).toString('base64url')+'.signature'}}}),signOut:async options=>{calls.push({signOut:options});return {error:null};}}}),createSupabaseAdminClient:()=>db,supabaseConfigured:()=>true},
     './access.mjs':{getUserAccessForUser:async()=>access,ensureAppAccessForUser:async()=>({access}),canManageWorkspace:a=>['owner','admin'].includes(a.membershipRole),resolvePostAuthPath:()=>'/portal'},
     '../initial-state.json':{default:initial},'../granatum.mjs':connectHarness?{...granatum,connectGranatum:async(db,wid,token)=>{calls.push({connectWorkspace:wid});return {connected:true};}}:granatum,'../finance-api.mjs':connectHarness?{...financeAPI,handleFinance:async()=>({})}:financeAPI,'../validation.mjs':validation,'../providers.mjs':{...providers,cosReply:async()=>null,remote:async()=>{throw Error('Unexpected provider request');}},
     '../integration-access.mjs':{...integrationAccess,isPlatformAdmin:id=>integrationAccess.isPlatformAdmin(id,env),requirePlatformAdmin:id=>integrationAccess.requirePlatformAdmin(id,env)},
@@ -248,4 +248,14 @@ test('Supabase Meta webhook hands the conversation to the team on request and re
  res=await f.request('workspace','PUT',{version:closed.version,state:closed.data});assert.equal(res.status,200);
  res=await send('wamid.meta2','Oi, voltei com outra dúvida');assert.equal(res.status,200);
  thread=f.stored.data.whatsapp.threads.at(-1);assert.equal(thread.mode,'cos','a new message reopens a concluded conversation');assert.equal(thread.messages.length,2);
+});
+test('signup refusals from Supabase Auth explain the cause without echoing the e-mail',async()=>{
+ const body={name:'Ana',agency:'Agência Teste',email:'ana@example.invalid',password:'senha-teste-123'};
+ const cases=[[{code:'over_email_send_rate_limit',status:429},429,/Aguarde alguns minutos/],[{code:'weak_password',status:422},422,/vazamentos/],[{code:'email_address_invalid',status:400},422,/use outro/],[{code:'signup_disabled',status:422},503,/pausados/],[{code:'email_address_not_authorized',status:400},503,/ainda não está liberado/],[{code:'user_already_exists',status:422},409,/já tem uma conta/],[{status:500,name:'AuthApiError'},400,/Não foi possível criar a conta/]];
+ const logged=[],original=console.error;console.error=(...args)=>logged.push(args.join(' '));
+ try{for(const [error,status,message] of cases){const f=await fixture({signUpError:error});const res=await f.request('auth/register','POST',body);assert.equal(res.status,status,error.code);const text=(await res.json()).error;assert.match(text,message);}}
+ finally{console.error=original;}
+ assert.ok(logged.some(line=>line.includes('over_email_send_rate_limit')));
+ assert.ok(!logged.some(line=>line.includes('ana@example.invalid')),'the e-mail never goes to the logs');
+ const ok=await fixture();assert.match((await (await ok.request('auth/register','POST',body)).json()).message,/Confira seu e-mail/);
 });

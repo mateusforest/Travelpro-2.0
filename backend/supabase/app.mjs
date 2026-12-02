@@ -59,6 +59,19 @@ async function audit(a,action){const {error}=await a.db.from('travelpro_audit').
 function encryptionKey(){const value=process.env.TRAVELPRO_ENCRYPTION_KEY;if(!/^[a-f0-9]{64}$/i.test(value||''))fail(503,'Configure TRAVELPRO_ENCRYPTION_KEY no servidor para guardar as credenciais com segurança.');return Buffer.from(value,'hex');}
 function encrypt(value){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',encryptionKey(),iv);const bytes=Buffer.concat([cipher.update(JSON.stringify(value)),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),bytes]).toString('base64');}
 function decrypt(value){if(!value)return {};const b=Buffer.from(value,'base64'),cipher=createDecipheriv('aes-256-gcm',encryptionKey(),b.subarray(0,12));cipher.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([cipher.update(b.subarray(28)),cipher.final()]).toString());}
+// Supabase Auth refusals have a code the person can act on. Log only the code,
+// never the e-mail, so the cause shows in the Vercel logs.
+function signupFailure(error){
+  const code=String(error?.code||''),status=Number(error?.status)||0;
+  console.error('TravelPro signup refused:',code||status||error?.name||'unknown');
+  if(/rate_limit/.test(code)||status===429)fail(429,'Muitas tentativas de cadastro agora. Aguarde alguns minutos e tente de novo.');
+  if(code==='weak_password')fail(422,'Essa senha é fraca ou já apareceu em vazamentos de dados. Escolha outra senha.');
+  if(code==='user_already_exists'||code==='email_exists')fail(409,'Este e-mail já tem uma conta. Entre ou recupere o acesso.');
+  if(code==='email_address_invalid')fail(422,'Não foi possível usar este e-mail. Confira o endereço ou use outro.');
+  if(code==='email_address_not_authorized')fail(503,'O envio do e-mail de confirmação ainda não está liberado para este endereço. Fale com a equipe TravelPro.');
+  if(code==='signup_disabled'||code==='email_provider_disabled')fail(503,'Novos cadastros estão pausados no momento. Fale com a equipe TravelPro.');
+  fail(400,'Não foi possível criar a conta. Confira os dados ou tente recuperar o acesso.');
+}
 async function cfg(a,service){const {data,error}=await a.db.from('travelpro_integrations').select('config,secret').eq('workspace_id',a.wid).eq('service',service).maybeSingle();dbError(error);const config={...data?.config,...decrypt(data?.secret)};if(service==='openai'){config.key||=process.env.OPENAI_API_KEY;config.model||=process.env.OPENAI_OPERATIONS_MODEL||process.env.OPENAI_MODEL;}return config;}
 async function services(a){return Promise.all(providerNames.map(async service=>{const c=await cfg(a,service);return {...connectionStatus(service,c),config:Object.fromEntries(['model','endpoint','phoneId','version','provider','sessionId'].filter(k=>c[k]).map(k=>[k,c[k]]))};}));}
 
@@ -102,7 +115,7 @@ async function authFlow(path,request,data){
     const name=clean(data.name,100),agency=clean(data.agency,150),email=clean(data.email,254);
     if(!name||!agency||!/^\S+@\S+\.\S+$/.test(email)||typeof data.password!=='string'||data.password.length<10||data.password.length>256)fail(422,'Preencha nome, agência, e-mail e uma senha de pelo menos 10 caracteres.');
     const {data:result,error}=await supabase.auth.signUp({email,password:data.password,options:{data:{name,agency},emailRedirectTo:origin+'/api/auth/callback'}});
-    if(error)fail(400,'Não foi possível criar a conta. Confira os dados ou tente recuperar o acesso.');
+    if(error)signupFailure(error);
     if(result.session){const access=await ensureAppAccessForUser({user:result.user,productType:'operations'});if(access.error)fail(409,'Conta criada, mas não foi possível preparar a agência. Entre novamente para continuar.');if(access.access?.workspace?.owner_id===result.user.id){const {error:updateError}=await admin().from('workspaces').update({name:agency}).eq('id',access.access.workspace.id);dbError(updateError);}return json({redirectTo:'/portal.html'});}
     return json({message:'Confira seu e-mail para confirmar o cadastro. Depois, entre na sua conta.'});
   }
