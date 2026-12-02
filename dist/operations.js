@@ -110,6 +110,19 @@
       if (!hasRecordedStep && trip.atenda) priorities.push({id:'atenda:' + trip.id, kind:'atenda', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client) + ' · Pedido recebido pelo Atenda', badge:'Novo do Atenda', tone:'warn', href:href('viagem', trip.id), icon:'users', rank:0.5, distance:0});
       else if (!hasRecordedStep) priorities.push({id:'contact:' + trip.id, kind:'contact', title:String(trip.title || 'Atendimento'), detail:clientName(trip.client), badge:'Definir próximo contato', tone:'neutral', href:href('viagem', trip.id), icon:'users', rank:2, distance:0});
     }
+    // A WhatsApp conversation whose last message came from the customer is waiting
+    // for the agency. Asking for a person outranks everything else.
+    for (const thread of list(state.whatsapp?.threads)) {
+      const last = list(thread?.messages).at(-1);
+      if (!thread?.id || thread.mode === 'closed' || last?.role !== 'customer') continue;
+      const human = thread.mode === 'human';
+      const at = Number(thread.lastInbound);
+      const minutes = Number.isFinite(at) && at > 0 ? Math.max(0, Math.round((now.getTime() - at) / 60000)) : null;
+      const ago = minutes === null ? '' : minutes < 1 ? 'agora' : minutes < 60 ? 'há ' + minutes + ' min' : minutes < 1440 ? 'há ' + Math.round(minutes / 60) + ' h' : 'há ' + Math.round(minutes / 1440) + ' d';
+      const text = String(last.text || '').replace(/\s+/g, ' ').trim();
+      const quote = text && '“' + (text.length > 80 ? text.slice(0, 79) + '…' : text) + '”';
+      priorities.push({id:'whatsapp:' + thread.id, kind:'whatsapp', title:String(thread.name || thread.phone || 'Contato do WhatsApp'), detail:[ago, quote].filter(Boolean).join(' · ') || 'Mensagem recebida', badge:human ? 'Pediu atendente' : 'Aguardando resposta', tone:human ? 'alert' : 'warn', href:href('whatsapp', thread.id), icon:'mail', rank:human ? -0.5 : 0.5, distance:minutes === null ? 0 : -minutes});
+    }
     priorities.sort((a, b) => a.rank - b.rank || a.distance - b.distance || a.title.localeCompare(b.title, 'pt-BR'));
     return {now:key, clients, trips, active, openBudgets, departures, allPriorities:priorities, priorities:priorities.slice(0, 6), priorityCount:priorities.length, noDate, noDateCount:noDate.length, clientName, nextEvent, previousEvent};
   }
