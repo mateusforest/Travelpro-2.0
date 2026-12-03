@@ -661,7 +661,7 @@ test('compact navigation keeps secondary tools reachable and restores the active
   media.matches=false;
   media.dispatchEvent(new Event('change'));
   assert.equal(dock.querySelector('[aria-current="page"]').getAttribute('href'),'clientes.html');
-  assert.ok(dock.querySelector('[aria-label="Comercial"] a[href="orcamentos.html"]'));
+  assert.ok(dock.querySelector('[aria-label="Agência"] a[href="orcamentos.html"]'));
   assert.equal(f.writes.length,0);
 });
 

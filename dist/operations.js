@@ -190,8 +190,8 @@
           ${button(ctx, 'new-attendance', 'Novo atendimento')}
         </div>
         <section class="today-brief" aria-label="Próxima prioridade">
-          <h2>Próxima prioridade</h2>
-          ${view.priorities.length ? `<a href="${escape(view.priorities[0].href)}"><strong>${escape(view.priorities[0].title)}</strong><span>${escape(view.priorities[0].badge)} ${svg(ctx, 'arrow')}</span></a>` : '<a href="#agenda"><strong>Agenda em dia</strong><span>Consultar agenda →</span></a>'}
+          <h2><span class="today-dot" aria-hidden="true"></span>${view.priorities.length ? 'Dot sugere começar por' : 'Dot conferiu a agenda'}</h2>
+          ${view.priorities.length ? `<a href="${escape(view.priorities[0].href)}"><strong>${escape(view.priorities[0].title)}</strong><span>${escape(view.priorities[0].badge)} ${svg(ctx, 'arrow')}</span></a>` : '<a href="#agenda"><strong>Tudo em dia</strong><span>Consultar agenda →</span></a>'}
         </section>
       </header>
       <nav class="today-summary" aria-label="Resumo da operação">
