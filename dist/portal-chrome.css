@@ -523,3 +523,18 @@ dialog{background:#f7f8fa;border:1px solid #fff;box-shadow:0 22px 80px #1b273940
 @media(max-width:1000px){.operation-metrics>a,.operation-metrics>button{padding:20px 14px}.operation-metrics span{font-size:11px}.operation-action{padding:24px;min-height:190px}.operation-action-copy strong{font-size:21px}}
 @media(max-width:760px){.operation-home{margin:0 auto 22px}.operation-heading{margin-bottom:22px}.operation-heading h1{font-size:30px}.operation-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:22px}.operation-metrics>:nth-child(2){border-right:0}.operation-metrics>:nth-child(-n+2){border-bottom:1px solid #e8eaed}.operation-actions{gap:12px}.operation-action{padding:20px 16px;min-height:180px;gap:24px;border-radius:14px}.operation-action-copy strong{font-size:18px}.operation-action-copy small{font-size:12px;line-height:1.5}.operation-action-arrow{right:14px;top:25px}.operation-action-arrow svg{width:17px}.operation-action-icon{width:35px;height:35px}.operation-metrics strong{font-size:27px}}
 @media(max-width:370px){.operation-actions{grid-template-columns:1fr}.operation-action{min-height:150px}}
+
+/* Simpler sidebar and Dot, the assistant that works inside the portal. */
+#portal-dock .nav-group-label { display:none; }
+#portal-dock .nav-group { margin-top:6px; }
+.assistant-launcher { gap:10px; padding:6px 17px 6px 6px; }
+.assistant-launcher-dot, .assistant-avatar, .today-dot, .cos-inline-dot { border-radius:50%; object-fit:cover; background:#efe9f7; flex:none; }
+.assistant-launcher-dot { width:32px; height:32px; }
+.assistant-avatar { width:38px; height:38px; }
+.assistant-heading > div { gap:10px; }
+.cos-inline { display:inline-flex; align-items:center; gap:7px; }
+#portal-main .today-brief h2 { display:flex; align-items:center; gap:9px; }
+.today-dot { width:30px; height:30px; background:#efe9f7 url(assets/atenda-dot.webp) center/cover no-repeat; }
+.tools-group.tools-mobile { display:none; }
+@media (max-width:760px) { .tools-group.tools-mobile { display:block; } }
+@media (max-width:760px) { .assistant-launcher { padding:5px 14px 5px 5px; } .assistant-launcher-dot { width:28px; height:28px; } }

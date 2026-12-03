@@ -17,7 +17,7 @@
       <div class="conn-section-heading"><h2 id="conn-included-title">Serviços de apoio</h2><p>Confira o que está configurado antes de usar cada serviço.</p></div>
       <div class="conn-included-grid">
         <article class="conn-card">
-          <div class="conn-card-heading"><span class="conn-icon" aria-hidden="true">${icon(ctx, 'spark')}</span><h3>COS, seu assistente</h3></div>
+          <div class="conn-card-heading"><span class="conn-icon" aria-hidden="true">${icon(ctx, 'spark')}</span><h3>Dot, seu assistente</h3></div>
           <p>Apoio para organizar atendimentos e preparar rascunhos que você revisa antes de usar.</p>
           ${configurationTag('openai')}
           <p class="conn-detail">${configured('openai') ? 'A configuração está registrada. O funcionamento do serviço ainda precisa ser verificado pela equipe.' : 'A ativação do assistente é feita pela equipe TravelPro.'}</p>
@@ -36,7 +36,7 @@
       <article class="conn-channel-card">
         <div class="conn-channel-main">
           <div class="conn-card-heading"><span class="conn-icon" aria-hidden="true">${icon(ctx, 'mail')}</span><h3>WhatsApp Business</h3></div>
-          <p>Centralize o atendimento aos clientes. O COS pode preparar respostas para sua equipe revisar antes de enviar.</p>
+          <p>Centralize o atendimento aos clientes. O Dot pode preparar respostas para sua equipe revisar antes de enviar.</p>
           ${configured('whatsapp') ? tag('Configuração registrada · não verificada', 'review') : tag('Ainda não ativado')}
           <p class="conn-detail">${configured('whatsapp') ? 'Abra a sessão para verificar a conexão, ativar o recebimento e renovar o QR Code.' : 'Conexão por QR Code com WA-AKG. O servidor precisa estar configurado antes de escanear.'}</p>
         </div>
