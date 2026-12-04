@@ -61,3 +61,10 @@ test('portal loads persistent empty account and saves linked forms',async()=>{
  for(const [route,id]of [['viagem',tid],['cliente',cid],['roteiro',saved.itineraries[0].id],['documento','original-doc']])assert.ok(!t.renderWorkspace(route,id).includes('undefined'),route);
  const printed=t.itineraryPrintHtml({...saved.itineraries[0],name:'<script>unsafe</script>'});assert.ok(!printed.includes('<script>unsafe'));assert.ok(printed.includes('&lt;script&gt;'));
 });
+test('founder price is the same on the landing and in the plan screen, and nothing charges from the browser',()=>{
+ const read=p=>fs.readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');const landing=read('index.html'),portal=read('portal.js');
+ assert.match(landing,/href="#preco"/);assert.match(landing,/id="preco"/);
+ for(const text of ['R$ 97','R$ 970','14 dias grátis','cadastro.html'])assert.ok(landing.includes(text),text);
+ for(const text of ['Plano Fundador','R$ 97 por mês','R$ 970','14 dias','Nenhuma assinatura ou cobrança é criada por esta tela.'])assert.ok(portal.includes(text),text);
+ assert.doesNotMatch(landing+portal,/será definido com a agência|serão definidos com a agência/);
+});
