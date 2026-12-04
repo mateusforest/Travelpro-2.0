@@ -55,6 +55,13 @@ async function enforceIdle(a,request){
   if(result.error)fail(503,'A proteção de sessão precisa da migração 20260929_session_activity.sql.');
   if(!result.data){await a.supabase.auth.signOut({scope:'local'});fail(401,'Sessão encerrada por inatividade. Entre novamente.');}
 }
+// With idle enforcement off, still record that the session was used (never revokes), so the
+// Grupo MF report can count active accounts. A missing migration must not block the portal.
+async function noteSession(a,sessionId){
+  if(process.env.TRAVELPRO_SERVER_IDLE_ENFORCEMENT==='true'||!/^[a-f0-9-]{36}$/i.test(sessionId||''))return;
+  try{const {error}=await a.db.rpc('travelpro_note_session',{p_session:sessionId,p_user:a.user.id,p_workspace:a.wid});if(error)console.error('TravelPro session activity:',error.code||'unknown');}
+  catch(error){console.error('TravelPro session activity:',error?.code||error?.name||'unknown');}
+}
 async function rate(a,key,max,scope=a.user.id){const {data,error}=await a.db.rpc('travelpro_rate_limit',{p_key:scope+':'+key,p_limit:max});dbError(error);if(!data)fail(429,'Muitas solicitações. Aguarde um minuto.');}
 async function audit(a,action){const {error}=await a.db.from('travelpro_audit').insert({workspace_id:a.wid,user_id:a.user?.id||null,action});dbError(error);}
 function encryptionKey(){const value=process.env.TRAVELPRO_ENCRYPTION_KEY;if(!/^[a-f0-9]{64}$/i.test(value||''))fail(503,'Configure TRAVELPRO_ENCRYPTION_KEY no servidor para guardar as credenciais com segurança.');return Buffer.from(value,'hex');}
@@ -233,7 +240,7 @@ export async function handle(request){
     return json(await runGranatum(a.db,a.wid,{force:true}));
   }
   if(path==='finance'||path.startsWith('finance/'))return json(await handleFinance({path,method,input:data,query:Object.fromEntries(url.searchParams),repo:supabaseRepository(a),getWorkspace:()=>workspace(a),manager:canManageWorkspace(a.access)}));
-  if(path==='auth/session'&&method==='GET'){const session=await a.supabase.auth.getSession();let sessionId='';try{sessionId=JSON.parse(Buffer.from(session.data.session.access_token.split('.')[1],'base64url').toString()).session_id||'';}catch{}return json({sessionKey:sessionId?createHash('sha256').update(sessionId).digest('hex'):'',serverIdleEnforced:process.env.TRAVELPRO_SERVER_IDLE_ENFORCEMENT==='true',csrf:'',user:{id:a.user.id,email:a.user.email,name:a.access.profile?.full_name||a.user.user_metadata?.name||a.user.email,agencyId:a.wid}});}
+  if(path==='auth/session'&&method==='GET'){const session=await a.supabase.auth.getSession();let sessionId='';try{sessionId=JSON.parse(Buffer.from(session.data.session.access_token.split('.')[1],'base64url').toString()).session_id||'';}catch{}await noteSession(a,sessionId);return json({sessionKey:sessionId?createHash('sha256').update(sessionId).digest('hex'):'',serverIdleEnforced:process.env.TRAVELPRO_SERVER_IDLE_ENFORCEMENT==='true',csrf:'',user:{id:a.user.id,email:a.user.email,name:a.access.profile?.full_name||a.user.user_metadata?.name||a.user.email,agencyId:a.wid}});}
 
   if(path==='auth/password'&&method==='POST'){
     if(typeof data.password!=='string'||data.password.length<10||data.password.length>256||typeof data.current!=='string')fail(422,'Confira a senha atual e use uma nova senha de pelo menos 10 caracteres.');
