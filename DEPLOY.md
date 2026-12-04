@@ -42,6 +42,7 @@ Opcionais:
 | `GECKO_API_KEY`, `SEARCHAPI_API_KEY`, `SERPAPI_API_KEY` | Fontes de busca externas e pagas. |
 | `DUFFEL_ACCESS_TOKEN`, `DUFFEL_LIVE_AGENCY_IDS` | Passagens aéreas. Um token de teste só cria pedidos de teste. |
 | `TRAVELPRO_DOCUSEAL_WORKSPACES` | JSON `{"<id da agência>":"https://docuseal.exemplo.com/"}` com o DocuSeal de cada agência. |
+| `GRUPO_MF_REPORT_KEY` | Chave (32+ caracteres) do relatório `GET /api/grupo-mf/relatorio` lido pelo portal do Grupo MF. O mesmo valor vai no portal como `MF_REPORT_KEY_TRAVELPRO`. Sem ela a rota fica fechada. |
 | `GRANATUM_API_TOKEN` | Usada só pelos scripts do Granatum. Na produção, o token fica no Vault do Supabase. |
 
 Não configure `PUBLIC_ORIGIN` com endereço local na Vercel. `HOST`, `PORT`, `DATA_DIR`, `MASTER_KEY` e `RESET_EMAIL_*` valem só para o servidor local com SQLite.
@@ -63,8 +64,9 @@ Migrações, nesta ordem:
 | `20260922_document_originals.sql` | Limite de 20 MB para PDFs originais no bucket privado. |
 | `20260929_session_activity.sql` | Atividade de sessão para encerrar sessões inativas. |
 | `20261129134808_air_orders.sql` | Ofertas e pedidos de passagens aéreas. |
+| `20261204_session_activity_record.sql` | Garante a tabela de sessões e registra o uso de cada sessão (sem encerrar ninguém), para o relatório do Grupo MF contar contas ativas. Pode rodar mais de uma vez. |
 
-Todas já estão aplicadas no projeto de produção. Veja [o guia financeiro](docs/financeiro.md) e [o guia do Granatum](docs/granatum.md) para os detalhes dessas áreas.
+Todas, menos a `20261204_session_activity_record.sql`, já estão aplicadas no projeto de produção. Veja [o guia financeiro](docs/financeiro.md) e [o guia do Granatum](docs/granatum.md) para os detalhes dessas áreas.
 
 ## Autenticação
 

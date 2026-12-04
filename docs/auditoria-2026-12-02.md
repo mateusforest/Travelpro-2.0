@@ -46,7 +46,7 @@ Revisão de backend, portal, páginas públicas, organização do repositório e
 
 ## Pendências que dependem de decisão ou acesso
 
-1. **Encerramento de sessão inativa no servidor** (`TRAVELPRO_SERVER_IDLE_ENFORCEMENT=true` na Vercel). A migração necessária já está aplicada. Hoje o tempo limite configurado pela agência só vale no navegador. Ativar exige mudar uma variável de produção.
+1. **Encerramento de sessão inativa no servidor** (`TRAVELPRO_SERVER_IDLE_ENFORCEMENT=true` na Vercel). A migração necessária já está aplicada. Hoje o tempo limite configurado pela agência só vale no navegador. Ativar exige mudar uma variável de produção. **Atualização 04/12:** o relatório do Grupo MF mostrou que a tabela de sessões falta em produção. A migração `20261204_session_activity_record.sql` recria a tabela se faltar e passa a registrar o uso das sessões mesmo com o encerramento desligado. Colar no SQL Editor antes de ativar a variável.
 2. **Tabelas-base do Supabase:** `profiles`, `workspaces` e `workspace_members` não têm migração no repositório. A produção funciona, mas outro ambiente não pode ser montado só com o repositório. Para criar a migração, é preciso exportar o esquema atual do Supabase.
 3. ~~**Webhook direto da Meta:** no modo Supabase, ele não detecta pedidos de "falar com atendente" nem reabre conversas encerradas.~~ Corrigido depois da auditoria: agora segue as mesmas regras do SQLite e do WA-AKG, com teste próprio.
 4. **Lançamentos de custo e comissão por viagem** podem ser editados por qualquer membro da agência, enquanto o catálogo financeiro exige gestor. Confirmar se é intencional.

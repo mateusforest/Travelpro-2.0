@@ -221,3 +221,10 @@ button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #9b
   .partner-media { order:-1; }
   .partner-media video { height:auto; width:min(100%,360px); }
 }
+
+.pricing-card { max-width:640px; gap:14px; }
+.pricing-value { font-size:18px; color:var(--ink); }
+.pricing-value strong { font-size:clamp(36px,4vw,52px); letter-spacing:-.04em; margin-right:6px; }
+.pricing-points { list-style:none; padding:0; margin:6px 0 10px; display:grid; gap:12px; }
+.pricing-points li { display:grid; gap:2px; }
+.pricing-points span { color:var(--muted); font-size:15px; }
